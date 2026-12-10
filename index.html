@@ -14,17 +14,19 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 header h1{margin:0;font-size:24px;letter-spacing:1px}header h1 span{color:var(--gold)}
 header small{color:var(--hint)}
+#hb{display:flex;gap:6px}.ic{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:20px;color:var(--gold)}
 #banner{display:none;align-items:center;gap:12px;background:var(--card);border:1px solid var(--gold);border-radius:16px;padding:12px 14px;margin-bottom:14px}
 #banner i{font-size:24px;color:var(--gold)}#banner div{flex:1;min-width:0}#banner small{display:block;color:var(--hint)}
 #timer{font-weight:800;color:var(--gold);font-size:17px;font-variant-numeric:tabular-nums}
-input{width:100%;margin-bottom:12px;padding:13px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font:inherit;outline:none}
-input:focus{border-color:var(--gold)}
+input,textarea{width:100%;margin-bottom:12px;padding:13px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font:inherit;outline:none;resize:none}
+input:focus,textarea:focus{border-color:var(--gold)}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:0 -14px 10px;padding:0 14px 4px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;padding:8px 14px;border-radius:20px;background:var(--card);color:var(--hint);font-weight:600;font-size:14px;border:1px solid var(--line)}
 .chips .on{background:var(--gold);color:var(--on);border-color:var(--gold)}
-#note{color:var(--hint);margin:2px 2px 12px;font-size:13px}
+#note{color:var(--hint);margin:2px 2px 12px;font-size:13px}#note:empty{display:none}
 article{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+article>small{display:block;color:var(--hint);font-size:13px;overflow-wrap:anywhere}
 .top{display:flex;gap:12px;align-items:center}
 .ava{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--on);font-weight:800;font-size:21px;object-fit:cover}
 .info{min-width:0;overflow-wrap:anywhere}.info b i{color:var(--gold);margin-left:4px}.info small{display:block;color:var(--hint);font-size:13px}
@@ -37,6 +39,16 @@ article p{margin:10px 0 0;color:#d9cfb8}
 .ev{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:6px}
 .ev time{font-weight:800;min-width:44px;color:var(--gold)}.ev small{display:block;color:var(--hint);margin-top:2px}.ev.past{opacity:.45}
 .empty{text-align:center;color:var(--hint);padding:40px 0}.empty i{display:block;font-size:44px;color:var(--gold);margin-bottom:8px}
+.menu{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:8px;font-weight:600}
+.menu small{display:block;color:var(--hint);font-weight:400;font-size:13px}
+.badge{float:right;background:var(--gold);color:var(--on);border-radius:10px;padding:0 8px;font-size:13px}
+.cta{width:100%;background:var(--gold);color:var(--on);border-radius:14px;padding:13px;font-weight:700;margin-top:4px}.cta:disabled{opacity:.5}
+.back{color:var(--gold);font-weight:700;padding:2px 0 12px}
+.mini{display:flex;gap:6px;margin-top:10px}.mini button{flex:1;padding:9px 0;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--gold);font-size:16px}
+.sheet{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;z-index:9}
+.box{width:100%;max-height:85vh;overflow:auto;background:var(--bg);border-top:1px solid var(--gold);border-radius:20px 20px 0 0;padding:18px 14px calc(18px + env(safe-area-inset-bottom))}
+.box>b{display:block;margin-bottom:12px;font-size:17px}
+.lbl{display:block;color:var(--hint);font-size:12px;margin:0 2px 5px}
 footer{color:var(--hint);font-size:12px;text-align:center;margin:20px 0}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0b0b0bf2;border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
 nav button{flex:1;color:var(--hint);font-size:11px;font-weight:600}nav button i{display:block;font-size:23px;margin-bottom:2px}
@@ -44,10 +56,9 @@ nav .on{color:var(--gold)}
 </style>
 </head>
 <body>
-<header><div><h1>DESK <span>HUB</span></h1><small id="sum">Trading kanallar bir joyda</small></div></header>
+<header><div><h1>DESK <span>HUB</span></h1><small id="sum">Trading kanallar bir joyda</small></div><div id="hb"></div></header>
 <div id="banner"><i class="ti ti-alert-triangle"></i><div><b id="bname"></b><small>Keyingi muhim yangilik</small></div><span id="timer"></span></div>
 <input id="search" placeholder="Kanal qidirish…">
-<div id="cats" class="chips"></div>
 <p id="note"></p>
 <main id="list">Yuklanmoqda…</main>
 <footer>⚠️ Savdoda xavf bor, foyda kafolatlanmaydi. Like soni kafolat emas.</footer>
@@ -61,10 +72,35 @@ const icon = (n, cls) => el("i", `ti ti-${n} ${cls || ""}`);
 const TZ = {timeZone: "Asia/Tashkent"}, IMP = {High: "🔴", Medium: "🟠", Low: "🟡"};
 const TYPES = {open: "Ochiq", private: "Yopiq", request: "Zayafka orqali"};
 const dayKey = t => new Date(t * 1000).toLocaleDateString("en-CA", TZ);
-let db, cal = [], cur, tab = "home", calDay = "today", calCur = "ALL";
+let db, cal = [], cur = null, tab = "home", calDay = "today", calCur = "ALL", av = null, ad = {};
 
 function btn(cls, kids, fn) { const b = el("button", cls); b.append(...[].concat(kids)); b.onclick = fn; return b; }
 const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(".0", "") + "M" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(".0", "") + "K" : String(n);
+const api = (p, b) => fetch(p, {method: "POST", body: JSON.stringify({...b, init: tg.initData})}).then(r => r.json())
+  .catch(() => ({ok: false, msg: "Aloqa xatosi. Qayta urinib ko‘ring.", error: "Aloqa xatosi"}));
+const adm = (act, b) => api("api/admin", {act, ...b});
+const load = () => fetch("api/data", {headers: {"X-Init": tg.initData}}).then(r => r.json()).then(d => { db = d; });
+const back = fn => btn("back", [icon("arrow-left"), " Orqaga"], fn);
+
+function sheet(title, ...kids) {
+  const o = el("div", "sheet"), box = el("div", "box");
+  o.onclick = e => e.target === o && o.remove();
+  box.append(el("b", "", title), ...kids); o.append(box); document.body.append(o); return o;
+}
+function form(title, fields, ok, send) {
+  const ins = fields.map(([ph, area, val]) => { const i = document.createElement(area ? "textarea" : "input"); i.placeholder = ph; i.value = val || ""; if (area) i.rows = 4; return i; });
+  let o;
+  const go = btn("cta", ok, async () => { go.disabled = true; if (await send(ins.map(i => i.value))) o.remove(); else go.disabled = false; });
+  o = sheet(title, ...ins, go);
+}
+
+const suggest = () => form("💡 Kanal taklif qilish", [["Nomi https://t.me/kanal", true]], "Yuborish", async ([t]) => {
+  const r = await api("api/suggest", {text: t}); tg.showAlert(r.msg); return r.ok; });
+const promote = () => form("⭐ Tepaga chiqarish", [["https://t.me/kanalingiz"], ["Izoh (ixtiyoriy)", true]], "So‘rov yuborish", async ([link, note]) => {
+  const r = await api("api/promote", {link, note}); tg.showAlert(r.msg); return r.ok; });
+const flag = c => tg.showPopup({title: "🚩 Shikoyat", message: `“${c.name}” uchun sababni tanlang`,
+  buttons: [["scam", "Firibgar / aldov"], ["dead", "Havola ishlamaydi"], ["other", "Boshqa sabab"]].map(([id, text]) => ({id, type: "default", text}))},
+  async id => { if (id) tg.showAlert((await api("api/report", {id: c.id, reason: id})).msg || "Xatolik"); });
 
 function card(c) {
   const a = el("article"), top = el("div", "top"), info = el("div", "info"), act = el("div", "act");
@@ -73,6 +109,7 @@ function card(c) {
   else ava = el("div", "ava", Array.from(c.name)[0].toUpperCase());
   const name = el("b", "", c.name);
   if (c.verified) name.append(icon("rosette-discount-check"));
+  if (c.top) name.append(icon("star"));
   if (c.fresh) name.append(el("span", "new", "Yangi"));
   info.append(name, el("small", "", [c.members ? fmt(c.members) + " obunachi" : "", TYPES[c.type]].filter(Boolean).join(" · ")));
   top.append(ava, info);
@@ -89,7 +126,7 @@ function card(c) {
   act.append(heart, btn("go", c.type === "request" ? "Zayafka yuborish" : "Kanalga kirish", () => {
     fetch("api/click", {method: "POST", keepalive: true, body: JSON.stringify({id: c.id, init: tg.initData})});
     tg.openTelegramLink(c.link);
-  }));
+  }), btn("", icon("flag"), () => flag(c)));
   a.append(top);
   if (c.about) a.append(el("p", "", c.about));
   a.append(act);
@@ -125,22 +162,218 @@ function drawCal() {
   $("list").replaceChildren(...out);
 }
 
+// ───────── Asboblar ─────────
+function drawTools() {
+  const box = el("article");
+  const numIn = (ph, val) => { const i = el("input"); i.type = "number"; i.step = "any"; i.placeholder = ph; i.value = val; return i; };
+  const bal = numIn("Masalan: 1000", ad.bal ?? "1000");
+  const risk = numIn("Masalan: 1", ad.risk ?? "1");
+  const sl = numIn("Masalan: 25", ad.sl ?? "25");
+  const pv = numIn("Masalan: 10", ad.pv ?? "10");
+  const res = el("div", "ev"), resInfo = el("div");
+  res.append(resInfo);
+
+  const calc = () => {
+    ad.bal = bal.value; ad.risk = risk.value; ad.sl = sl.value; ad.pv = pv.value;
+    const b = +bal.value, r = +risk.value, s = +sl.value, p = +pv.value;
+    if (!(b > 0 && r > 0 && s > 0 && p > 0)) {
+      resInfo.replaceChildren(el("b", "", "Musbat qiymat kiriting"));
+      return;
+    }
+    const riskUsd = (b * r) / 100;
+    const lots = riskUsd / (s * p);
+    resInfo.replaceChildren(
+      el("b", "", `Tavsiya lot: ${lots.toFixed(2)} lot`),
+      el("small", "", `Maksimal zarar: $${riskUsd.toFixed(2)} (${r}%)`)
+    );
+  };
+  [bal, risk, sl, pv].forEach(i => i.oninput = calc);
+  calc();
+
+  const nowH = Number(new Date().toLocaleTimeString("en-GB", {timeZone: "Asia/Tashkent", hour: "2-digit", hour12: false}));
+  const sess = [
+    ["🌏 Asia (Tokyo · 04:00–13:00)", 4, 13],
+    ["🇬🇧 London (13:00–22:00)", 13, 22],
+    ["🇺🇸 New York (18:00–03:00)", 18, 3],
+  ].map(([name, start, end]) => {
+    const open = start < end ? (nowH >= start && nowH < end) : (nowH >= start || nowH < end);
+    return row(name, open ? "🟢 Ochiq" : "⚪ Yopiq");
+  });
+
+  box.append(
+    el("b", "", "🧰 Lot kalkulyatori"),
+    el("span", "lbl", "Depozit ($)"), bal,
+    el("span", "lbl", "Risk (%)"), risk,
+    el("span", "lbl", "Stop Loss (pips)"), sl,
+    el("span", "lbl", "1 lot pip qiymati ($ — XAUUSD/EURUSD ~10)"), pv,
+    res
+  );
+  $("list").replaceChildren(box, el("div", "day", "Savdo sessiyalari (Toshkent vaqti)"), ...sess);
+}
+
+// ───────── O'yin ─────────
+function drawGame() {
+  ad.score ??= 0; ad.streak ??= 0;
+  const setups = [
+    {pair: "XAUUSD · H1", note: "Asian Low liquidity sweep bo‘ldi, M15 bullish BOS + FVG tasdiqlandi. London killzone.", ans: "BUY"},
+    {pair: "EURUSD · M15", note: "Equal Highs (EQH) olindi, kuchli bearish displacement va OB ga qaytish. NY sessiya.", ans: "SELL"},
+    {pair: "GBPUSD · M5", note: "AQSH NFP yangiligiga 5 daqiqa qoldi, spread kengaygan, tuzilma noaniq.", ans: "SKIP"},
+    {pair: "NAS100 · H1", note: "Kunlik resistance darajasida SMT divergence + bearish CHOCH paydo bo‘ldi.", ans: "SELL"},
+    {pair: "XAGUSD · M15", note: "Discount zonadagi bullish Order Block ga reaksiya, DXY zaiflashmoqda.", ans: "BUY"},
+  ];
+  const idx = (ad.qIdx ?? 0) % setups.length;
+  const curCase = setups[idx];
+  const cardGame = el("article");
+  cardGame.append(
+    el("b", "", `🎮 ${curCase.pair} (#${idx + 1}/${setups.length})`),
+    el("p", "", curCase.note),
+    el("small", "", `Ball: ${ad.score} · Ketma-ket to‘g‘ri: ${ad.streak}`)
+  );
+  const act = el("div", "act");
+  ["BUY", "SELL", "SKIP"].forEach(pick => {
+    act.append(btn(pick === "BUY" ? "go" : "", pick, () => {
+      if (pick === curCase.ans) {
+        ad.score += 10; ad.streak += 1;
+        tg.HapticFeedback?.notificationOccurred("success");
+        tg.showAlert("✅ To‘g‘ri qaror! +10 ball");
+      } else {
+        ad.streak = 0;
+        tg.HapticFeedback?.notificationOccurred("error");
+        tg.showAlert(`❌ Noto‘g‘ri. To‘g‘ri qaror: ${curCase.ans}`);
+      }
+      ad.qIdx = (ad.qIdx ?? 0) + 1;
+      draw();
+    }));
+  });
+  cardGame.append(act);
+  $("list").replaceChildren(cardGame);
+}
+
+// ───────── Admin panel ─────────
+async function aGo(v) {
+  av = v; ad.txt = ""; ad.photoUrl = ""; ad.res = null;
+  if (v === "menu" || v === "stats" || v === "cast") ad.stats = await adm("stats");
+  if (v === "sugs") ad.sugs = (await adm("sugs")).items || [];
+  if (v === "reports") ad.reps = (await adm("reports")).items || [];
+  if (v === "promos") ad.promos = (await adm("promos")).items || [];
+  draw();
+}
+async function mut(act, body) {
+  const r = await adm(act, body);
+  if (r.error) tg.showAlert(r.error);
+  await load(); draw(); return r;
+}
+const area = ph => { const t = el("textarea"); t.placeholder = ph; t.rows = 6; t.value = ad.txt || ""; t.oninput = () => ad.txt = t.value; return t; };
+const row = (k, v) => { const r = el("div", "ev"); r.style.justifyContent = "space-between"; r.append(el("b", "", k), el("time", "", v)); return r; };
+const item = (title, sub, ...btns) => { const a = el("article"), m = el("div", "mini"); a.append(el("b", "", title), el("small", "", sub)); m.append(...btns); return btns.length ? (a.append(m), a) : a; };
+const pickCat = (title, skip, fn) => { const o = sheet(title, ...db.cats.filter(x => x.id !== skip).map(x => btn("menu", x.name, () => { o.remove(); fn(x.id); }))); };
+const delCh = c => tg.showConfirm(`“${c.name}” o‘chirilsinmi?`, ok => ok && mut("set", {id: c.id, op: "delete"}));
+
+function chRow(c) {
+  return item(c.name, `${c.clicks} bosish · ${c.likes} like · ${TYPES[c.type] || ""}${c.verified ? " · ✔" : ""}${c.top ? " · ⭐" : ""}`,
+    btn("", icon("rosette-discount-check"), () => mut("set", {id: c.id, op: "verify"})),
+    btn("", icon("pin"), () => mut("set", {id: c.id, op: "pin"})),
+    btn("", icon("refresh"), () => mut("type", {id: c.id})),
+    btn("", icon("pencil"), () => form("✏️ Tahrirlash", [["Nomi", false, c.name], ["Tavsif", true, c.about]], "Saqlash", async ([n, t]) => {
+      const r = await adm("edit", {id: c.id, field: "name", value: n});
+      if (r.error) { tg.showAlert(r.error); return false; }
+      await adm("edit", {id: c.id, field: "about", value: t}); await load(); draw(); return true; })),
+    btn("", icon("folder"), () => pickCat("Qaysi kategoriyaga?", c.cat, cat => mut("move", {id: c.id, cat}))),
+    btn("", icon("trash"), () => delCh(c)));
+}
+
+function drawAdmin() {
+  const S = ad.stats || {}, out = [], N = k => S[k] ? el("span", "badge", S[k]) : "";
+  $("note").textContent = "⚙️ Admin panel";
+  out.push(back(() => av === "menu" ? (tab = "home", draw()) : aGo("menu")));
+  if (av === "menu") out.push(...[["chart-bar", "Statistika", "stats"], ["plus", "Kanal qo‘shish", "add"], ["list", "Kanallar", "chans"],
+    ["folders", "Kategoriyalar", "cats"], ["bulb", "Takliflar", "sugs", "sugs"], ["flag", "Shikoyatlar", "reports", "reports"],
+    ["star", "Tepaga so‘rovlar", "promos", "promos"], ["speakerphone", "Xabar yuborish", "cast"]]
+    .map(([ic, t, v, k]) => btn("menu", [icon(ic), " " + t, k ? N(k) : ""], () => aGo(v))),
+    btn("menu", [icon("database-export"), " Backup"], async () => { const r = await adm("backup"); tg.showAlert(r.error || "💾 Backup Telegramga yuborildi"); }));
+  else if (av === "stats") out.push(row("Foydalanuvchilar", `${S.users} (faol ${S.active})`), row("Bugun / hafta", `${S.today} / ${S.week}`),
+    row("Kanallar", S.channels), row("Bosishlar", S.clicks), row("Like", S.likes), el("div", "day", "Eng ko‘p bosilgan"),
+    ...(S.top || []).map((t, i) => row(`${i + 1}. ${t.name}`, t.clicks)));
+  else if (av === "add") {
+    const c0 = ad.cat ?? db.cats[0]?.id;
+    out.push(chips(db.cats.map(c => [c.id, c.name]), c0, v => ad.cat = v), area(`Har bir kanal alohida qatorda (${10} tagacha):\nhttps://t.me/kanal\nNomi https://t.me/+AbCdEf`),
+      btn("cta", "Qo‘shish", async () => {
+        if (!ad.txt?.trim()) return;
+        const r = await adm("add", {cat: c0, text: ad.txt});
+        if (r.error) return tg.showAlert(r.error);
+        ad.res = r; ad.txt = ""; await load(); draw(); }));
+    if (ad.res) out.push(el("div", "day", `Qo‘shildi: ${ad.res.good.length}`), ...ad.res.good.map(t => row("✅", t)),
+      ...(ad.res.bad.length ? [el("div", "day", "Qo‘shilmadi"), ...ad.res.bad.map(t => row("❌", t))] : []));
+  }
+  else if (av === "chans") {
+    const c0 = ad.cat ?? db.cats[0]?.id;
+    out.push(chips(db.cats.map(c => [c.id, c.name]), c0, v => ad.cat = v), ...db.channels.filter(c => c.cat === c0).map(chRow));
+    if (!db.channels.some(c => c.cat === c0)) out.push(empty("mood-empty", "Bu kategoriyada kanal yo‘q"));
+  }
+  else if (av === "cats") out.push(btn("cta", "➕ Yangi kategoriya", () => form("Yangi kategoriya", [["📚 Nomi"], ["Izoh"]], "Qo‘shish", async ([name, note]) => {
+      const r = await mut("cat_add", {name, note}); return !r.error; })),
+    ...db.cats.map(c => { const n = db.channels.filter(x => x.cat === c.id).length;
+      return item(c.name, `${n} ta kanal · ${c.note || ""}`, btn("", icon("trash"), () =>
+        tg.showConfirm(`“${c.name}” va ichidagi ${n} ta kanal o‘chadi. Aniqmi?`, ok => { if (ok) { ad.cat = null; mut("cat_del", {id: c.id}); } }))); }));
+  else if (av === "sugs") {
+    const decide = async (s, cat) => { const r = await adm("sug", {sid: s.id, cat}); tg.showAlert(r.error || r.info || "Tayyor"); await load(); aGo("sugs"); };
+    out.push(...ad.sugs.map(s => item(s.name || s.link, `${s.link}${s.about ? " · " + s.about : ""}`,
+      btn("", "✅ Qo‘shish", () => pickCat("Qaysi kategoriyaga?", null, cat => decide(s, cat))), btn("", "❌ Rad etish", () => decide(s)))));
+    if (!ad.sugs.length) out.push(empty("bulb-off", "Yangi taklif yo‘q"));
+  }
+  else if (av === "reports") {
+    out.push(...ad.reps.map(r => item(r.name, `${r.reason} · ${r.link}`,
+      btn("", "✔ Yopish", async () => { await adm("report_done", {id: r.id}); aGo("reports"); }),
+      btn("", "🗑 Kanalni o‘chirish", () => tg.showConfirm(`“${r.name}” o‘chirilsinmi?`, async ok => { if (ok) { await adm("set", {id: r.channel, op: "delete"}); await load(); aGo("reports"); } })))));
+    if (!ad.reps.length) out.push(empty("flag-off", "Shikoyat yo‘q"));
+  }
+  else if (av === "promos") {
+    out.push(...ad.promos.map(p => item(p.link, `${p.uname ? "@" + p.uname + " · " : ""}${p.note || "—"}`,
+      btn("", "✔ Bajarildi", async () => { await adm("promo_done", {id: p.id}); aGo("promos"); }),
+      ...(p.uname ? [btn("", "✉️ Bog‘lanish", () => tg.openTelegramLink("https://t.me/" + p.uname))] : []))));
+    if (!ad.promos.length) out.push(empty("star-off", "So‘rov yo‘q"));
+  }
+  else if (av === "cast") {
+    const pIn = el("input"); pIn.placeholder = "Rasm havolasi (ixtiyoriy, https://...)"; pIn.value = ad.photoUrl || ""; pIn.oninput = () => ad.photoUrl = pIn.value;
+    out.push(pIn, area("Hammaga yuboriladigan matn"), btn("cta", "Yuborish", () => (ad.txt?.trim() || ad.photoUrl?.trim()) &&
+      tg.showConfirm(`${S.active} ta foydalanuvchiga yuborilsinmi?`, async ok => {
+        if (!ok) return;
+        const r = await adm("cast", {text: ad.txt, photo_url: ad.photoUrl});
+        tg.showAlert(r.error || `Yuborilmoqda: ${r.users} ta foydalanuvchiga`);
+        if (!r.error) aGo("menu"); })));
+  }
+  $("list").replaceChildren(...out);
+}
+
+// ───────── Asosiy ekran ─────────
 function draw() {
   const s = $("search").value.trim().toLowerCase();
   $("sum").textContent = `${db.channels.length} ta trading kanal bir joyda`;
-  $("tabs").replaceChildren(...[["home", "home", "Asosiy"], ["top", "trophy", "TOP"], ["cal", "calendar", "Kalendar"], ["fav", "heart", "Sevimli"]]
-    .map(([v, ic, t]) => btn(tab === v ? "on" : "", [icon(ic), t], () => { tab = v; $("search").value = ""; scrollTo(0, 0); draw(); })));
-  $("search").style.display = $("cats").style.display = tab === "home" ? "" : "none";
-  $("cats").replaceChildren(...db.cats.map(c => btn(c.id === cur && !s ? "on" : "", c.name, () => { cur = c.id; $("search").value = ""; draw(); })));
-  let items, note;
+  $("hb").replaceChildren(btn("ic", icon("bulb"), suggest), btn("ic", icon("star"), promote),
+    ...(db.admin ? [btn("ic", icon("settings"), () => { tab = "admin"; aGo("menu"); })] : []));
+  $("tabs").replaceChildren(...[["home", "home", "Kanallar"], ["top", "trophy", "TOP"], ["cal", "calendar", "Kalendar"], ["tools", "tools", "Asboblar"], ["game", "device-gamepad-2", "O‘yin"]]
+    .map(([v, ic, t]) => btn(tab === v ? "on" : "", [icon(ic), t], () => { tab = v; cur = av = null; $("search").value = ""; scrollTo(0, 0); draw(); })));
+  $("search").style.display = tab === "home" ? "" : "none";
+  $("note").textContent = "";
+  if (tab === "admin") return drawAdmin();
   if (tab === "cal") { $("note").textContent = "Vaqtlar Toshkent bo‘yicha. 🔴 yangiliklardan 30 daqiqa oldin bot ogohlantiradi."; return drawCal(); }
+  if (tab === "tools") return drawTools();
+  if (tab === "game") return drawGame();
+  let items, note = "", head = [];
   if (s) { items = db.channels.filter(c => (c.name + " " + c.about).toLowerCase().includes(s)); note = "Qidiruv natijalari"; }
-  else if (tab === "top") { items = db.channels.filter(c => c.likes).sort((a, b) => b.likes - a.likes).slice(0, 10); note = "Eng ko‘p like olgan kanallar"; }
-  else if (tab === "fav") { items = db.channels.filter(c => c.liked); note = "Siz like bosgan kanallar"; }
-  else { items = db.channels.filter(c => c.cat === cur).sort((a, b) => b.verified - a.verified || b.likes - a.likes); note = db.cats.find(c => c.id === cur)?.note || ""; }
+  else if (tab === "top") { items = db.channels.filter(c => c.likes || c.top).sort((a, b) => b.top - a.top || b.likes - a.likes).slice(0, 10); note = "Eng ko‘p like olgan va tepaga chiqarilgan kanallar"; }
+  else if (cur == null) {
+    return $("list").replaceChildren(...db.cats.map(c => btn("menu", [el("b", "", c.name), el("small", "", `${db.channels.filter(x => x.cat === c.id).length} ta kanal · ${c.note || ""}`)], () => { cur = c.id; scrollTo(0, 0); draw(); })),
+      btn("menu", [icon("heart"), " Sevimli kanallarim"], () => { cur = "fav"; draw(); }));
+  }
+  else {
+    head = [back(() => { cur = null; draw(); })];
+    if (cur === "fav") { items = db.channels.filter(c => c.liked); note = "Siz like bosgan kanallar"; }
+    else { items = db.channels.filter(c => c.cat === cur).sort((a, b) => b.top - a.top || b.verified - a.verified || b.likes - a.likes); note = db.cats.find(c => c.id === cur)?.note || ""; }
+  }
   $("note").textContent = note;
-  $("list").replaceChildren(...items.map(card));
-  if (!items.length) $("list").append(empty("mood-empty", tab === "fav" ? "Hali hech narsaga like bosmagansiz" : "Hozircha bu yerda kanal yo‘q"));
+  $("list").replaceChildren(...head, ...items.map(card));
+  if (!items.length) $("list").append(empty("mood-empty", cur === "fav" ? "Hali hech narsaga like bosmagansiz" : "Hozircha bu yerda kanal yo‘q"));
 }
 
 function tick() {
@@ -153,10 +386,7 @@ function tick() {
 }
 
 $("search").oninput = () => db && draw();
-fetch("api/data", {headers: {"X-Init": tg.initData}})
-  .then(r => r.json())
-  .then(d => { db = d; cur = d.cats[0]?.id; draw(); })
-  .catch(() => $("list").textContent = "Yuklanmadi. Ilovani yopib qayta oching.");
+load().then(draw).catch(() => $("list").textContent = "Yuklanmadi. Ilovani yopib qayta oching.");
 fetch("api/calendar").then(r => r.json()).then(d => { cal = d.events; tick(); setInterval(tick, 1000); if (db && tab === "cal") draw(); }).catch(() => {});
 </script>
 </body>
