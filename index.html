@@ -5,71 +5,78 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Desk Hub</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <style>
-:root{--bg:var(--tg-theme-bg-color,#17212b);--card:var(--tg-theme-secondary-bg-color,#0f1822);--text:var(--tg-theme-text-color,#fff);--hint:var(--tg-theme-hint-color,#8294a6)}
-*{box-sizing:border-box}
-body{margin:0;padding:14px;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,sans-serif}
-button{font:inherit;border:0;cursor:pointer;color:var(--text);background:var(--card)}
-header{padding:20px;border-radius:22px;color:#fff;background:linear-gradient(120deg,#0b3d5c,#0e8f7e);position:relative;overflow:hidden}
-header h1{margin:0;font-size:28px}header p{margin:2px 0 0;opacity:.85}
-header svg{position:absolute;right:0;bottom:0;width:50%;opacity:.35}
-input{width:100%;margin:12px 0;padding:13px 16px;border:0;border-radius:14px;background:var(--card);color:var(--text);font:inherit}
-#cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#cats button{border-radius:18px;padding:12px 4px;border:2px solid transparent;font-weight:700;font-size:12px}
-#cats i{display:block;font-style:normal;font-size:26px}#cats small{display:block;color:var(--hint);font-weight:400}
-#cats .on{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,var(--card))}
-nav{display:flex;gap:8px;margin:12px 0}
-nav button{flex:1;padding:9px;border-radius:12px;font-weight:600}
-nav .on{background:var(--text);color:var(--bg)}
-#note{color:var(--hint);margin:0 2px 10px;font-size:13px}
-article{background:var(--card);border-radius:20px;padding:14px;margin-bottom:10px}
+:root{--bg:#0b0b0b;--card:#17140d;--line:#2a2418;--gold:#d4a94a;--text:#f5eedc;--hint:#9a8f78;--on:#1a1305}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:16px 14px 90px;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,sans-serif}
+button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+header h1{margin:0;font-size:24px;letter-spacing:1px}header h1 span{color:var(--gold)}
+header small{color:var(--hint)}
+#banner{display:none;align-items:center;gap:12px;background:var(--card);border:1px solid var(--gold);border-radius:16px;padding:12px 14px;margin-bottom:14px}
+#banner i{font-size:24px;color:var(--gold)}#banner div{flex:1;min-width:0}#banner small{display:block;color:var(--hint)}
+#timer{font-weight:800;color:var(--gold);font-size:17px;font-variant-numeric:tabular-nums}
+input{width:100%;margin-bottom:12px;padding:13px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font:inherit;outline:none}
+input:focus{border-color:var(--gold)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -14px 10px;padding:0 14px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;padding:8px 14px;border-radius:20px;background:var(--card);color:var(--hint);font-weight:600;font-size:14px;border:1px solid var(--line)}
+.chips .on{background:var(--gold);color:var(--on);border-color:var(--gold)}
+#note{color:var(--hint);margin:2px 2px 12px;font-size:13px}
+article{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
 .top{display:flex;gap:12px;align-items:center}
-.ava{flex:none;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:22px}
-.info{min-width:0;overflow-wrap:anywhere}.info small{display:block;color:var(--hint)}
-.new{font-size:11px;background:#e8590c;color:#fff;border-radius:8px;padding:1px 7px;margin-left:6px}
-article p{margin:10px 0 0}
+.ava{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--on);font-weight:800;font-size:21px;object-fit:cover}
+.info{min-width:0;overflow-wrap:anywhere}.info b i{color:var(--gold);margin-left:4px}.info small{display:block;color:var(--hint);font-size:13px}
+.new{font-size:11px;background:var(--gold);color:var(--on);border-radius:8px;padding:1px 7px;margin-left:6px;font-weight:700}
+article p{margin:10px 0 0;color:#d9cfb8}
 .act{display:flex;gap:8px;margin-top:12px}
-.act button{border-radius:12px;padding:10px 16px;background:var(--bg);font-weight:700}
-.act .go{flex:1;background:#2492d1;color:#fff}.act .liked{color:#ff4d6d}
-.empty{text-align:center;color:var(--hint);padding:34px 0}.empty b{display:block;font-size:44px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.chips button{padding:7px 13px;border-radius:20px;font-size:13px;font-weight:700}
-.chips .on{background:#2492d1;color:#fff}
-.day{color:var(--hint);font-weight:800;margin:14px 2px 6px;font-size:13px;text-transform:capitalize}
-.ev{display:flex;gap:12px;background:var(--card);border-radius:14px;padding:11px 13px;margin-bottom:6px}
-.ev time{font-weight:800;min-width:44px}.ev small{display:block;color:var(--hint);margin-top:2px}.ev.past{opacity:.45}
+.act button{border-radius:12px;padding:11px 16px;background:var(--bg);font-weight:700;border:1px solid var(--line)}
+.act .go{flex:1;background:var(--gold);color:var(--on);border-color:var(--gold)}.act .liked{color:#ff5470}
+.day{color:var(--gold);font-weight:800;margin:16px 2px 8px;font-size:13px;text-transform:capitalize}
+.ev{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:6px}
+.ev time{font-weight:800;min-width:44px;color:var(--gold)}.ev small{display:block;color:var(--hint);margin-top:2px}.ev.past{opacity:.45}
+.empty{text-align:center;color:var(--hint);padding:40px 0}.empty i{display:block;font-size:44px;color:var(--gold);margin-bottom:8px}
 footer{color:var(--hint);font-size:12px;text-align:center;margin:20px 0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0b0b0bf2;border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;color:var(--hint);font-size:11px;font-weight:600}nav button i{display:block;font-size:23px;margin-bottom:2px}
+nav .on{color:var(--gold)}
 </style>
 </head>
 <body>
-<header><h1>Desk Hub</h1><p id="sum">Trading kanallar bir joyda</p>
-<svg viewBox="0 0 100 60" fill="none" stroke="#fff" stroke-width="3"><path d="M0 55 18 40 32 46 52 22 68 32 98 4"/></svg></header>
-<input id="search" placeholder="🔍 Kanal qidirish">
-<div id="cats"></div>
-<nav id="views"></nav>
+<header><div><h1>DESK <span>HUB</span></h1><small id="sum">Trading kanallar bir joyda</small></div></header>
+<div id="banner"><i class="ti ti-alert-triangle"></i><div><b id="bname"></b><small>Keyingi muhim yangilik</small></div><span id="timer"></span></div>
+<input id="search" placeholder="Kanal qidirish…">
+<div id="cats" class="chips"></div>
 <p id="note"></p>
 <main id="list">Yuklanmoqda…</main>
 <footer>⚠️ Savdoda xavf bor, foyda kafolatlanmaydi. Like soni kafolat emas.</footer>
+<nav id="tabs"></nav>
 <script>
 const tg = window.Telegram.WebApp; tg.ready(); tg.expand();
+try { tg.setHeaderColor("#0b0b0b"); tg.setBackgroundColor("#0b0b0b"); } catch {}
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => Object.assign(document.createElement(tag), {className: cls || "", textContent: text ?? ""});
-const colors = ["#ff6b35", "#2fb463", "#9775fa", "#339af0", "#f06595", "#e0a800"];
-let db, cur, view = "cat", cal = null, calLoading = false, calDay = "today", calCur = "ALL";
-const TZ = {timeZone: "Asia/Tashkent"};
+const icon = (n, cls) => el("i", `ti ti-${n} ${cls || ""}`);
+const TZ = {timeZone: "Asia/Tashkent"}, IMP = {High: "🔴", Medium: "🟠", Low: "🟡"};
+const TYPES = {open: "Ochiq", private: "Yopiq", request: "Zayafka orqali"};
 const dayKey = t => new Date(t * 1000).toLocaleDateString("en-CA", TZ);
+let db, cal = [], cur, tab = "home", calDay = "today", calCur = "ALL";
 
-function btn(cls, text, fn) { const b = el("button", cls, text); b.onclick = fn; return b; }
+function btn(cls, kids, fn) { const b = el("button", cls); b.append(...[].concat(kids)); b.onclick = fn; return b; }
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(".0", "") + "M" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(".0", "") + "K" : String(n);
 
 function card(c) {
   const a = el("article"), top = el("div", "top"), info = el("div", "info"), act = el("div", "act");
-  const ava = el("div", "ava", Array.from(c.name)[0].toUpperCase());
-  ava.style.background = colors[c.id % colors.length];
+  let ava;
+  if (c.photo) { ava = el("img", "ava"); ava.src = "api/photo/" + c.photo; ava.alt = ""; }
+  else ava = el("div", "ava", Array.from(c.name)[0].toUpperCase());
   const name = el("b", "", c.name);
+  if (c.verified) name.append(icon("rosette-discount-check"));
   if (c.fresh) name.append(el("span", "new", "Yangi"));
-  info.append(name, el("small", "", {open: "🌐 Ochiq", private: "🔒 Private", request: "📩 Zayafka orqali"}[c.type]));
+  info.append(name, el("small", "", [c.members ? fmt(c.members) + " obunachi" : "", TYPES[c.type]].filter(Boolean).join(" · ")));
   top.append(ava, info);
-  const heart = btn(c.liked ? "liked" : "", `${c.liked ? "❤️" : "🤍"} ${c.likes}`, async () => {
+  const heart = btn(c.liked ? "liked" : "", [icon("heart"), " " + c.likes], async () => {
     heart.disabled = true;
     try {
       const r = await fetch("api/like", {method: "POST", body: JSON.stringify({id: c.id, init: tg.initData})});
@@ -89,54 +96,17 @@ function card(c) {
   return a;
 }
 
-function draw() {
-  const s = $("search").value.trim().toLowerCase();
-  $("sum").textContent = `${db.channels.length} ta trading kanal bir joyda`;
-  $("cats").replaceChildren(...db.cats.map((c, i) => {
-    const [first, ...rest] = c.name.split(" ");
-    const icon = /^[\p{L}\p{N}]/u.test(first) ? "📁" : first;
-    const b = btn(view === "cat" && c.id === cur && !s ? "on" : "", "", () => { cur = c.id; view = "cat"; $("search").value = ""; draw(); });
-    b.style.setProperty("--c", colors[i % colors.length]);
-    b.append(el("i", "", icon), icon === "📁" ? c.name : rest.join(" "),
-      el("small", "", `${db.channels.filter(x => x.cat === c.id).length} ta`));
-    return b;
-  }));
-  $("views").replaceChildren(...[["top", "🏆 TOP"], ["fav", "❤️ Sevimli"], ["cal", "📅 Kalendar"]].map(([v, t]) =>
-    btn(view === v && !s ? "on" : "", t, () => { view = v; $("search").value = ""; draw(); })));
-  if (view === "cal" && !s) { $("note").textContent = "Vaqtlar Toshkent bo‘yicha. 🔴 muhim yangiliklardan 30 daqiqa oldin bot ogohlantiradi."; return drawCal(); }
-  let items, note;
-  if (s) { items = db.channels.filter(c => c.name.toLowerCase().includes(s)); note = "Qidiruv natijalari"; }
-  else if (view === "top") { items = db.channels.filter(c => c.likes).sort((a, b) => b.likes - a.likes).slice(0, 10); note = "Eng ko‘p like olgan kanallar"; }
-  else if (view === "fav") { items = db.channels.filter(c => c.liked); note = "Siz like bosgan kanallar"; }
-  else { items = db.channels.filter(c => c.cat === cur).sort((a, b) => b.likes - a.likes); note = db.cats.find(c => c.id === cur)?.note || ""; }
-  $("note").textContent = note;
-  $("list").replaceChildren(...items.map(card));
-  if (!items.length) {
-    const e = el("div", "empty", "Hozircha bu yerda kanal yo‘q");
-    e.prepend(el("b", "", "📭"));
-    $("list").append(e);
-  }
-}
-
 function chips(list, val, set) {
   const d = el("div", "chips");
   d.append(...list.map(([v, t]) => btn(v === val ? "on" : "", t, () => { set(v); draw(); })));
   return d;
 }
 
+function empty(ic, text) { const e = el("div", "empty", text); e.prepend(icon(ic)); return e; }
+
 function drawCal() {
-  if (!cal) {
-    $("list").textContent = "Kalendar yuklanmoqda…";
-    if (!calLoading) {
-      calLoading = true;
-      fetch("api/calendar").then(r => r.json()).then(d => { cal = d.events; draw(); })
-        .catch(() => $("list").textContent = "Kalendar yuklanmadi. Keyinroq urinib ko‘ring.")
-        .finally(() => calLoading = false);
-    }
-    return;
-  }
-  const today = dayKey(Date.now() / 1000), imp = {High: "🔴", Medium: "🟠", Low: "🟡"};
-  const items = cal.filter(e => imp[e.imp] && (calDay === "week" || dayKey(e.t) === today) && (calCur === "ALL" || e.cur === calCur));
+  const today = dayKey(Date.now() / 1000);
+  const items = cal.filter(e => IMP[e.imp] && (calDay === "week" || dayKey(e.t) === today) && (calCur === "ALL" || e.cur === calCur));
   const out = [chips([["today", "Bugun"], ["week", "Shu hafta"]], calDay, v => calDay = v),
     chips([["ALL", "Hammasi"], ...["USD", "EUR", "GBP", "JPY"].map(c => [c, c])], calCur, v => calCur = v)];
   let last = "";
@@ -146,13 +116,40 @@ function drawCal() {
       out.push(el("div", "day", new Date(e.t * 1000).toLocaleDateString("uz", {...TZ, weekday: "long", day: "numeric", month: "long"})));
     }
     const r = el("div", "ev" + (e.t * 1000 < Date.now() ? " past" : "")), info = el("div");
-    info.append(el("b", "", `${imp[e.imp]} ${e.cur} · ${e.title}`),
+    info.append(el("b", "", `${IMP[e.imp]} ${e.cur} · ${e.title}`),
       el("small", "", [e.fc && `Prognoz: ${e.fc}`, e.prev && `Oldingi: ${e.prev}`].filter(Boolean).join(" · ")));
     r.append(el("time", "", new Date(e.t * 1000).toLocaleTimeString("ru", {...TZ, hour: "2-digit", minute: "2-digit"})), info);
     out.push(r);
   }
-  if (!items.length) { const x = el("div", "empty", "Bu kunga yangilik yo‘q"); x.prepend(el("b", "", "📅")); out.push(x); }
+  if (!items.length) out.push(empty("calendar-off", "Bu kunga yangilik yo‘q"));
   $("list").replaceChildren(...out);
+}
+
+function draw() {
+  const s = $("search").value.trim().toLowerCase();
+  $("sum").textContent = `${db.channels.length} ta trading kanal bir joyda`;
+  $("tabs").replaceChildren(...[["home", "home", "Asosiy"], ["top", "trophy", "TOP"], ["cal", "calendar", "Kalendar"], ["fav", "heart", "Sevimli"]]
+    .map(([v, ic, t]) => btn(tab === v ? "on" : "", [icon(ic), t], () => { tab = v; $("search").value = ""; scrollTo(0, 0); draw(); })));
+  $("search").style.display = $("cats").style.display = tab === "home" ? "" : "none";
+  $("cats").replaceChildren(...db.cats.map(c => btn(c.id === cur && !s ? "on" : "", c.name, () => { cur = c.id; $("search").value = ""; draw(); })));
+  let items, note;
+  if (tab === "cal") { $("note").textContent = "Vaqtlar Toshkent bo‘yicha. 🔴 yangiliklardan 30 daqiqa oldin bot ogohlantiradi."; return drawCal(); }
+  if (s) { items = db.channels.filter(c => (c.name + " " + c.about).toLowerCase().includes(s)); note = "Qidiruv natijalari"; }
+  else if (tab === "top") { items = db.channels.filter(c => c.likes).sort((a, b) => b.likes - a.likes).slice(0, 10); note = "Eng ko‘p like olgan kanallar"; }
+  else if (tab === "fav") { items = db.channels.filter(c => c.liked); note = "Siz like bosgan kanallar"; }
+  else { items = db.channels.filter(c => c.cat === cur).sort((a, b) => b.verified - a.verified || b.likes - a.likes); note = db.cats.find(c => c.id === cur)?.note || ""; }
+  $("note").textContent = note;
+  $("list").replaceChildren(...items.map(card));
+  if (!items.length) $("list").append(empty("mood-empty", tab === "fav" ? "Hali hech narsaga like bosmagansiz" : "Hozircha bu yerda kanal yo‘q"));
+}
+
+function tick() {
+  const now = Date.now() / 1000, next = cal.find(e => e.imp === "High" && e.t > now);
+  if (!next || next.t - now > 86400) return $("banner").style.display = "none";
+  const d = Math.floor(next.t - now), p = n => String(n).padStart(2, "0");
+  $("banner").style.display = "flex";
+  $("bname").textContent = `${next.cur} · ${next.title}`;
+  $("timer").textContent = `${p(Math.floor(d / 3600))}:${p(Math.floor(d % 3600 / 60))}:${p(d % 60)}`;
 }
 
 $("search").oninput = () => db && draw();
@@ -160,6 +157,7 @@ fetch("api/data", {headers: {"X-Init": tg.initData}})
   .then(r => r.json())
   .then(d => { db = d; cur = d.cats[0]?.id; draw(); })
   .catch(() => $("list").textContent = "Yuklanmadi. Ilovani yopib qayta oching.");
+fetch("api/calendar").then(r => r.json()).then(d => { cal = d.events; tick(); setInterval(tick, 1000); if (db && tab === "cal") draw(); }).catch(() => {});
 </script>
 </body>
 </html>
