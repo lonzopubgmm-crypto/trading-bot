@@ -32,6 +32,12 @@ article p{margin:10px 0 0}
 .act button{border-radius:12px;padding:10px 16px;background:var(--bg);font-weight:700}
 .act .go{flex:1;background:#2492d1;color:#fff}.act .liked{color:#ff4d6d}
 .empty{text-align:center;color:var(--hint);padding:34px 0}.empty b{display:block;font-size:44px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chips button{padding:7px 13px;border-radius:20px;font-size:13px;font-weight:700}
+.chips .on{background:#2492d1;color:#fff}
+.day{color:var(--hint);font-weight:800;margin:14px 2px 6px;font-size:13px;text-transform:capitalize}
+.ev{display:flex;gap:12px;background:var(--card);border-radius:14px;padding:11px 13px;margin-bottom:6px}
+.ev time{font-weight:800;min-width:44px}.ev small{display:block;color:var(--hint);margin-top:2px}.ev.past{opacity:.45}
 footer{color:var(--hint);font-size:12px;text-align:center;margin:20px 0}
 </style>
 </head>
@@ -49,7 +55,9 @@ const tg = window.Telegram.WebApp; tg.ready(); tg.expand();
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => Object.assign(document.createElement(tag), {className: cls || "", textContent: text ?? ""});
 const colors = ["#ff6b35", "#2fb463", "#9775fa", "#339af0", "#f06595", "#e0a800"];
-let db, cur, view = "cat";
+let db, cur, view = "cat", cal = null, calLoading = false, calDay = "today", calCur = "ALL";
+const TZ = {timeZone: "Asia/Tashkent"};
+const dayKey = t => new Date(t * 1000).toLocaleDateString("en-CA", TZ);
 
 function btn(cls, text, fn) { const b = el("button", cls, text); b.onclick = fn; return b; }
 
@@ -93,8 +101,9 @@ function draw() {
       el("small", "", `${db.channels.filter(x => x.cat === c.id).length} ta`));
     return b;
   }));
-  $("views").replaceChildren(...[["top", "🏆 TOP"], ["fav", "❤️ Sevimlilar"]].map(([v, t]) =>
+  $("views").replaceChildren(...[["top", "🏆 TOP"], ["fav", "❤️ Sevimli"], ["cal", "📅 Kalendar"]].map(([v, t]) =>
     btn(view === v && !s ? "on" : "", t, () => { view = v; $("search").value = ""; draw(); })));
+  if (view === "cal" && !s) { $("note").textContent = "Vaqtlar Toshkent bo‘yicha. 🔴 muhim yangiliklardan 30 daqiqa oldin bot ogohlantiradi."; return drawCal(); }
   let items, note;
   if (s) { items = db.channels.filter(c => c.name.toLowerCase().includes(s)); note = "Qidiruv natijalari"; }
   else if (view === "top") { items = db.channels.filter(c => c.likes).sort((a, b) => b.likes - a.likes).slice(0, 10); note = "Eng ko‘p like olgan kanallar"; }
@@ -107,6 +116,43 @@ function draw() {
     e.prepend(el("b", "", "📭"));
     $("list").append(e);
   }
+}
+
+function chips(list, val, set) {
+  const d = el("div", "chips");
+  d.append(...list.map(([v, t]) => btn(v === val ? "on" : "", t, () => { set(v); draw(); })));
+  return d;
+}
+
+function drawCal() {
+  if (!cal) {
+    $("list").textContent = "Kalendar yuklanmoqda…";
+    if (!calLoading) {
+      calLoading = true;
+      fetch("api/calendar").then(r => r.json()).then(d => { cal = d.events; draw(); })
+        .catch(() => $("list").textContent = "Kalendar yuklanmadi. Keyinroq urinib ko‘ring.")
+        .finally(() => calLoading = false);
+    }
+    return;
+  }
+  const today = dayKey(Date.now() / 1000), imp = {High: "🔴", Medium: "🟠", Low: "🟡"};
+  const items = cal.filter(e => imp[e.imp] && (calDay === "week" || dayKey(e.t) === today) && (calCur === "ALL" || e.cur === calCur));
+  const out = [chips([["today", "Bugun"], ["week", "Shu hafta"]], calDay, v => calDay = v),
+    chips([["ALL", "Hammasi"], ...["USD", "EUR", "GBP", "JPY"].map(c => [c, c])], calCur, v => calCur = v)];
+  let last = "";
+  for (const e of items) {
+    if (calDay === "week" && dayKey(e.t) !== last) {
+      last = dayKey(e.t);
+      out.push(el("div", "day", new Date(e.t * 1000).toLocaleDateString("uz", {...TZ, weekday: "long", day: "numeric", month: "long"})));
+    }
+    const r = el("div", "ev" + (e.t * 1000 < Date.now() ? " past" : "")), info = el("div");
+    info.append(el("b", "", `${imp[e.imp]} ${e.cur} · ${e.title}`),
+      el("small", "", [e.fc && `Prognoz: ${e.fc}`, e.prev && `Oldingi: ${e.prev}`].filter(Boolean).join(" · ")));
+    r.append(el("time", "", new Date(e.t * 1000).toLocaleTimeString("ru", {...TZ, hour: "2-digit", minute: "2-digit"})), info);
+    out.push(r);
+  }
+  if (!items.length) { const x = el("div", "empty", "Bu kunga yangilik yo‘q"); x.prepend(el("b", "", "📅")); out.push(x); }
+  $("list").replaceChildren(...out);
 }
 
 $("search").oninput = () => db && draw();
