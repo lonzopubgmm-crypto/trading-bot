@@ -34,6 +34,15 @@ if not db.execute("SELECT 1 FROM cats").fetchone():
         ("🎯 SNAYPER ENTRY", "kam, lekin aniq nuqtadan kirish signallari")])
 db.commit()
 
+if "created" not in [r["name"] for r in db.execute("PRAGMA table_info(channels)")]:
+    db.execute("ALTER TABLE channels ADD created INTEGER DEFAULT 0")
+db.executescript("""
+CREATE TABLE IF NOT EXISTS likes(user INTEGER,
+  channel INTEGER REFERENCES channels(id) ON DELETE CASCADE, PRIMARY KEY(user,channel));
+CREATE TRIGGER IF NOT EXISTS stamp AFTER INSERT ON channels BEGIN
+  UPDATE channels SET created=strftime('%s','now') WHERE id=NEW.id; END;
+""")
+
 TYPES = {"open": "🌐 Ochiq", "private": "🔒 Private", "request": "📩 Zayafka"}
 
 
@@ -258,11 +267,36 @@ async def index(_):
     return web.FileResponse(os.path.join(BASE, "index.html"))
 
 
-async def data(_):
+def user_id(init):
+    try:
+        return safe_parse_webapp_init_data(TOKEN, init).user.id
+    except (ValueError, AttributeError):
+        return None
+
+
+async def data(request):
+    uid = user_id(request.headers.get("X-Init", ""))
+    rows = q("""SELECT c.id, c.cat, c.name, c.link, c.about, c.type,
+        c.created > strftime('%s','now') - 259200 AS fresh,
+        COUNT(l.user) AS likes, COALESCE(MAX(l.user = ?), 0) AS liked
+        FROM channels c LEFT JOIN likes l ON l.channel = c.id GROUP BY c.id""", uid)
+    return web.json_response({"cats": [dict(r) for r in q("SELECT * FROM cats")],
+                              "channels": [dict(r) for r in rows]})
+
+
+async def like(request):
+    try:
+        body = await request.json()
+        uid, ch = user_id(body["init"]), int(body["id"])
+    except (ValueError, KeyError, TypeError):
+        return web.Response(status=400)
+    if not uid or not q("SELECT 1 FROM channels WHERE id=?", ch):
+        return web.Response(status=400)
+    if not run("DELETE FROM likes WHERE user=? AND channel=?", uid, ch).rowcount:
+        run("INSERT INTO likes VALUES(?,?)", uid, ch)
     return web.json_response({
-        "cats": [dict(r) for r in q("SELECT * FROM cats")],
-        "channels": [dict(r) for r in
-                     q("SELECT id,cat,name,link,about,type FROM channels")]})
+        "likes": q("SELECT COUNT(*) FROM likes WHERE channel=?", ch)[0][0],
+        "liked": len(q("SELECT 1 FROM likes WHERE user=? AND channel=?", uid, ch))})
 
 
 async def click(request):
@@ -278,7 +312,8 @@ async def click(request):
 async def main():
     app = web.Application()
     app.add_routes([web.get("/", index), web.get("/api/data", data),
-                    web.post("/api/click", click)])
+                    web.post("/api/click", click),
+                    web.post("/api/like", like)])
     runner = web.AppRunner(app)
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", PORT).start()

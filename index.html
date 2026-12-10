@@ -3,71 +3,114 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Trading kanallar</title>
+<title>Desk Hub</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:var(--tg-theme-bg-color,#fff);--card:var(--tg-theme-secondary-bg-color,#eef1f5);
---text:var(--tg-theme-text-color,#14181f);--hint:var(--tg-theme-hint-color,#727b88);
---accent:var(--tg-theme-button-color,#2481cc);--on:var(--tg-theme-button-text-color,#fff)}
+:root{--bg:var(--tg-theme-bg-color,#17212b);--card:var(--tg-theme-secondary-bg-color,#0f1822);--text:var(--tg-theme-text-color,#fff);--hint:var(--tg-theme-hint-color,#8294a6)}
 *{box-sizing:border-box}
-body{margin:0;padding:16px;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,sans-serif}
-input{width:100%;padding:12px 14px;border:0;border-radius:12px;background:var(--card);color:var(--text);font:inherit}
-nav{display:flex;gap:8px;overflow-x:auto;margin:12px 0}
-nav button{flex:none;padding:9px 14px;border:0;border-radius:20px;background:var(--card);color:var(--text);font:600 13px system-ui}
-nav button.on{background:var(--accent);color:var(--on)}
-#note{color:var(--hint);margin:0 2px 8px}
-.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--card)}
-.ava{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px}
-.info{flex:1;min-width:0;overflow-wrap:anywhere}
-.info small{display:block;color:var(--hint)}
-.go{flex:none;border:0;border-radius:18px;padding:8px 14px;background:var(--accent);color:var(--on);font:600 13px system-ui}
-footer{color:var(--hint);font-size:12px;text-align:center;margin-top:24px}
+body{margin:0;padding:14px;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,sans-serif}
+button{font:inherit;border:0;cursor:pointer;color:var(--text);background:var(--card)}
+header{padding:20px;border-radius:22px;color:#fff;background:linear-gradient(120deg,#0b3d5c,#0e8f7e);position:relative;overflow:hidden}
+header h1{margin:0;font-size:28px}header p{margin:2px 0 0;opacity:.85}
+header svg{position:absolute;right:0;bottom:0;width:50%;opacity:.35}
+input{width:100%;margin:12px 0;padding:13px 16px;border:0;border-radius:14px;background:var(--card);color:var(--text);font:inherit}
+#cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#cats button{border-radius:18px;padding:12px 4px;border:2px solid transparent;font-weight:700;font-size:12px}
+#cats i{display:block;font-style:normal;font-size:26px}#cats small{display:block;color:var(--hint);font-weight:400}
+#cats .on{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,var(--card))}
+nav{display:flex;gap:8px;margin:12px 0}
+nav button{flex:1;padding:9px;border-radius:12px;font-weight:600}
+nav .on{background:var(--text);color:var(--bg)}
+#note{color:var(--hint);margin:0 2px 10px;font-size:13px}
+article{background:var(--card);border-radius:20px;padding:14px;margin-bottom:10px}
+.top{display:flex;gap:12px;align-items:center}
+.ava{flex:none;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:22px}
+.info{min-width:0;overflow-wrap:anywhere}.info small{display:block;color:var(--hint)}
+.new{font-size:11px;background:#e8590c;color:#fff;border-radius:8px;padding:1px 7px;margin-left:6px}
+article p{margin:10px 0 0}
+.act{display:flex;gap:8px;margin-top:12px}
+.act button{border-radius:12px;padding:10px 16px;background:var(--bg);font-weight:700}
+.act .go{flex:1;background:#2492d1;color:#fff}.act .liked{color:#ff4d6d}
+.empty{text-align:center;color:var(--hint);padding:34px 0}.empty b{display:block;font-size:44px}
+footer{color:var(--hint);font-size:12px;text-align:center;margin:20px 0}
 </style>
 </head>
 <body>
+<header><h1>Desk Hub</h1><p id="sum">Trading kanallar bir joyda</p>
+<svg viewBox="0 0 100 60" fill="none" stroke="#fff" stroke-width="3"><path d="M0 55 18 40 32 46 52 22 68 32 98 4"/></svg></header>
 <input id="search" placeholder="🔍 Kanal qidirish">
-<nav id="tabs"></nav>
+<div id="cats"></div>
+<nav id="views"></nav>
 <p id="note"></p>
 <main id="list">Yuklanmoqda…</main>
-<footer>⚠️ Savdoda xavf bor, foyda kafolatlanmaydi.</footer>
+<footer>⚠️ Savdoda xavf bor, foyda kafolatlanmaydi. Like soni kafolat emas.</footer>
 <script>
 const tg = window.Telegram.WebApp; tg.ready(); tg.expand();
 const $ = id => document.getElementById(id);
-const el = (tag, cls, text) => Object.assign(document.createElement(tag), {className: cls || "", textContent: text || ""});
-const colors = ["#e8590c", "#2f9e44", "#7048e8", "#1971c2", "#c2255c", "#b08900"];
-let db, cur;
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), {className: cls || "", textContent: text ?? ""});
+const colors = ["#ff6b35", "#2fb463", "#9775fa", "#339af0", "#f06595", "#e0a800"];
+let db, cur, view = "cat";
+
+function btn(cls, text, fn) { const b = el("button", cls, text); b.onclick = fn; return b; }
+
+function card(c) {
+  const a = el("article"), top = el("div", "top"), info = el("div", "info"), act = el("div", "act");
+  const ava = el("div", "ava", Array.from(c.name)[0].toUpperCase());
+  ava.style.background = colors[c.id % colors.length];
+  const name = el("b", "", c.name);
+  if (c.fresh) name.append(el("span", "new", "Yangi"));
+  info.append(name, el("small", "", {open: "🌐 Ochiq", private: "🔒 Private", request: "📩 Zayafka orqali"}[c.type]));
+  top.append(ava, info);
+  const heart = btn(c.liked ? "liked" : "", `${c.liked ? "❤️" : "🤍"} ${c.likes}`, async () => {
+    heart.disabled = true;
+    try {
+      const r = await fetch("api/like", {method: "POST", body: JSON.stringify({id: c.id, init: tg.initData})});
+      if (!r.ok) throw 0;
+      Object.assign(c, await r.json());
+      tg.HapticFeedback?.impactOccurred("light");
+      draw();
+    } catch { heart.disabled = false; tg.showAlert("Like saqlanmadi. Ilovani qayta oching."); }
+  });
+  act.append(heart, btn("go", c.type === "request" ? "Zayafka yuborish" : "Kanalga kirish", () => {
+    fetch("api/click", {method: "POST", keepalive: true, body: JSON.stringify({id: c.id, init: tg.initData})});
+    tg.openTelegramLink(c.link);
+  }));
+  a.append(top);
+  if (c.about) a.append(el("p", "", c.about));
+  a.append(act);
+  return a;
+}
 
 function draw() {
   const s = $("search").value.trim().toLowerCase();
-  $("tabs").replaceChildren(...db.cats.map(c => {
-    const b = el("button", c.id === cur && !s ? "on" : "", c.name);
-    b.onclick = () => { cur = c.id; $("search").value = ""; draw(); };
+  $("sum").textContent = `${db.channels.length} ta trading kanal bir joyda`;
+  $("cats").replaceChildren(...db.cats.map((c, i) => {
+    const [first, ...rest] = c.name.split(" ");
+    const icon = /^[\p{L}\p{N}]/u.test(first) ? "📁" : first;
+    const b = btn(view === "cat" && c.id === cur && !s ? "on" : "", "", () => { cur = c.id; view = "cat"; $("search").value = ""; draw(); });
+    b.style.setProperty("--c", colors[i % colors.length]);
+    b.append(el("i", "", icon), icon === "📁" ? c.name : rest.join(" "),
+      el("small", "", `${db.channels.filter(x => x.cat === c.id).length} ta`));
     return b;
   }));
-  const cat = db.cats.find(c => c.id === cur);
-  $("note").textContent = s ? "Qidiruv natijalari" : cat?.note ? `(${cat.note})` : "";
-  const items = db.channels.filter(c => s ? c.name.toLowerCase().includes(s) : c.cat === cur);
-  $("list").replaceChildren(...items.map(c => {
-    const row = el("div", "row");
-    const ava = el("div", "ava", Array.from(c.name)[0].toUpperCase());
-    ava.style.background = colors[c.id % colors.length];
-    const info = el("div", "info");
-    info.append(el("b", "", c.name),
-      el("small", "", {open: "🌐 Ochiq", private: "🔒 Private", request: "📩 Zayafka orqali"}[c.type]),
-      el("small", "", c.about));
-    const go = el("button", "go", c.type === "request" ? "Zayafka" : "Kirish");
-    go.onclick = () => {
-      fetch("api/click", {method: "POST", keepalive: true, body: JSON.stringify({id: c.id, init: tg.initData})});
-      tg.openTelegramLink(c.link);
-    };
-    row.append(ava, info, go);
-    return row;
-  }));
-  if (!items.length) $("list").textContent = s ? "Hech narsa topilmadi" : "Hozircha kanal yo'q";
+  $("views").replaceChildren(...[["top", "🏆 TOP"], ["fav", "❤️ Sevimlilar"]].map(([v, t]) =>
+    btn(view === v && !s ? "on" : "", t, () => { view = v; $("search").value = ""; draw(); })));
+  let items, note;
+  if (s) { items = db.channels.filter(c => c.name.toLowerCase().includes(s)); note = "Qidiruv natijalari"; }
+  else if (view === "top") { items = db.channels.filter(c => c.likes).sort((a, b) => b.likes - a.likes).slice(0, 10); note = "Eng ko‘p like olgan kanallar"; }
+  else if (view === "fav") { items = db.channels.filter(c => c.liked); note = "Siz like bosgan kanallar"; }
+  else { items = db.channels.filter(c => c.cat === cur).sort((a, b) => b.likes - a.likes); note = db.cats.find(c => c.id === cur)?.note || ""; }
+  $("note").textContent = note;
+  $("list").replaceChildren(...items.map(card));
+  if (!items.length) {
+    const e = el("div", "empty", "Hozircha bu yerda kanal yo‘q");
+    e.prepend(el("b", "", "📭"));
+    $("list").append(e);
+  }
 }
 
 $("search").oninput = () => db && draw();
-fetch("api/data", {headers: {"ngrok-skip-browser-warning": "1"}})
+fetch("api/data", {headers: {"X-Init": tg.initData}})
   .then(r => r.json())
   .then(d => { db = d; cur = d.cats[0]?.id; draw(); })
   .catch(() => $("list").textContent = "Yuklanmadi. Ilovani yopib qayta oching.");
