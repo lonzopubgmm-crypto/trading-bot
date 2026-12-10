@@ -1,4 +1,4 @@
-import asyncio, html, os, re, sqlite3, time
+import asyncio, html, os, re, sqlite3, tempfile, time
 from datetime import datetime, timedelta, timezone
 from aiohttp import web, ClientSession, ClientTimeout
 from dotenv import load_dotenv
@@ -7,7 +7,7 @@ from aiogram.exceptions import TelegramRetryAfter
 from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import (CallbackQuery, InlineKeyboardButton as Btn,
+from aiogram.types import (CallbackQuery, FSInputFile, InlineKeyboardButton as Btn,
                            InlineKeyboardMarkup, MenuButtonWebApp, Message, WebAppInfo)
 from aiogram.utils.web_app import safe_parse_webapp_init_data
 
@@ -20,7 +20,9 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 TZ = timezone(timedelta(hours=5))  # Toshkent vaqti
 FEED = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
 LINK = re.compile(r"(?:https?://)?t\.me/[\w+/-]+", re.I)
+PIN_DAYS = 7
 e = html.escape
+BOT = None
 
 DB_PATH = os.getenv("DB_PATH", os.path.join(BASE, "data.db"))
 PHOTOS = os.path.join(os.path.dirname(os.path.abspath(DB_PATH)), "photos")
@@ -49,7 +51,7 @@ def cols(t):
 
 if "created" not in cols("channels"):
     db.execute("ALTER TABLE channels ADD created INTEGER DEFAULT 0")
-for col in ("verified", "members", "checked"):
+for col in ("verified", "members", "checked", "pinned"):
     if col not in cols("channels"):
         db.execute(f"ALTER TABLE channels ADD {col} INTEGER DEFAULT 0")
 if "photo" not in cols("channels"):
@@ -64,10 +66,24 @@ CREATE TRIGGER IF NOT EXISTS stamp AFTER INSERT ON channels BEGIN
 CREATE TABLE IF NOT EXISTS suggestions(id INTEGER PRIMARY KEY, user INTEGER,
   name TEXT, link TEXT, about TEXT, created INTEGER, status TEXT DEFAULT 'wait');
 CREATE TABLE IF NOT EXISTS sent(key TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY, user INTEGER,
+  channel INTEGER REFERENCES channels(id) ON DELETE CASCADE, reason TEXT, created INTEGER,
+  status TEXT DEFAULT 'wait', UNIQUE(user, channel));
+CREATE TABLE IF NOT EXISTS promos(id INTEGER PRIMARY KEY, user INTEGER, uname TEXT,
+  link TEXT, note TEXT, created INTEGER, status TEXT DEFAULT 'wait');
 """)
 db.commit()
 
 TYPES = {"open": "🌐 Ochiq", "private": "🔒 Yopiq", "request": "📩 Zayafka"}
+REASONS = {"scam": "Firibgar / aldov", "dead": "Havola ishlamaydi", "other": "Boshqa sabab"}
+TASKS = set()
+
+
+def bg(coro):
+    """Fon vazifasini ishga tushiradi va yo'qolib ketmasligi uchun saqlab qo'yadi."""
+    t = asyncio.create_task(coro)
+    TASKS.add(t)
+    t.add_done_callback(TASKS.discard)
 
 
 def run(sql, *args):
@@ -111,6 +127,14 @@ def username_of(link):
     return "@" + m.group(1) if m and kind_of(link) == "open" else None
 
 
+async def notify(bot, text, markup=None):
+    for a in ADMINS:
+        try:
+            await bot.send_message(a, text, reply_markup=markup)
+        except Exception:
+            pass
+
+
 async def enrich(bot, ch_id):
     """Ochiq kanalning nomi, tavsifi, logotipi va obunachilar sonini Telegram'dan oladi."""
     rows = q("SELECT * FROM channels WHERE id=?", ch_id)
@@ -152,6 +176,12 @@ async def add_channel(bot, cat, p):
     return True, q("SELECT name FROM channels WHERE id=?", cid)[0]["name"]
 
 
+def toggle_pin(ch):
+    now = int(time.time())
+    run("UPDATE channels SET pinned=CASE WHEN pinned>? THEN 0 ELSE ? END WHERE id=?",
+        now, now + PIN_DAYS * 86400, ch)
+
+
 def once(key):
     try:
         run("INSERT INTO sent VALUES(?)", key)
@@ -166,7 +196,6 @@ class S(StatesGroup):
     broadcast = State()
     confirm = State()
     edit = State()
-    suggest = State()
 
 
 public, admin = Router(), Router()
@@ -185,7 +214,10 @@ def panel_text():
     return (f"⚙️ <b>ADMIN PANEL</b>\n\n"
             f"👥 Foydalanuvchilar: <b>{one('SELECT COUNT(*) FROM users')}</b>\n"
             f"📣 Kanallar: <b>{one('SELECT COUNT(*) FROM channels')}</b>\n"
-            f"💡 Kutilayotgan takliflar: <b>{one('SELECT COUNT(*) FROM suggestions WHERE status=?', 'wait')}</b>")
+            f"💡 Kutilayotgan takliflar: <b>{one('SELECT COUNT(*) FROM suggestions WHERE status=?', 'wait')}</b>\n"
+            f"🚩 Shikoyatlar: <b>{one('SELECT COUNT(*) FROM reports WHERE status=?', 'wait')}</b>\n"
+            f"⭐ Tepaga so'rovlar: <b>{one('SELECT COUNT(*) FROM promos WHERE status=?', 'wait')}</b>\n\n"
+            f"<i>Hammasi ilovadagi ⚙️ tugmasida ham bor.</i>")
 
 
 async def send_all(send):
@@ -204,35 +236,7 @@ async def send_all(send):
     return sent
 
 
-# ───────── Foydalanuvchi qismi ─────────
-
-@public.message(CommandStart())
-async def start(m: Message, state: FSMContext):
-    await state.clear()
-    run("INSERT OR IGNORE INTO users(id,joined) VALUES(?,strftime('%s','now'))", m.from_user.id)
-    await m.answer(
-        f"👋 Salom, <b>{e(m.from_user.first_name or '')}</b>!\n\n"
-        f"📊 <b>DESK HUB</b> — {one('SELECT COUNT(*) FROM channels')} ta trading kanal bir joyda.\n\n"
-        "🔹 Kategoriyalar bo'yicha saralangan kanallar\n"
-        "🔹 📅 Forex iqtisodiy kalendari\n"
-        "🔹 ⚠️ Muhim yangiliklardan 30 daqiqa oldin ogohlantirish\n\n"
-        "<i>Boshlash uchun pastdagi tugmani bosing</i> 👇",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [Btn(text="📊 Kanallarni ochish", web_app=WebAppInfo(url=URL))],
-            [Btn(text="💡 Kanal taklif qilish", callback_data="suggest")]]))
-
-
-@public.callback_query(F.data == "suggest")
-async def suggest(c: CallbackQuery, state: FSMContext):
-    day = int(time.time()) - 86400
-    if one("SELECT COUNT(*) FROM suggestions WHERE user=? AND created>?", c.from_user.id, day) >= 3:
-        return await c.answer("Bugun 3 ta taklif yubordingiz. Ertaga urinib ko'ring 🙂", show_alert=True)
-    await state.set_state(S.suggest)
-    await c.message.answer(
-        "💡 <b>KANAL TAKLIF QILISH</b>\n\nShu formatda yuboring:\n"
-        "<code>https://t.me/kanal</code>\n\n<i>Yopiq kanal bo'lsa, havoladan oldin nomini yozing. Bekor qilish: /start</i>")
-    await c.answer()
-
+# ───────── Takliflar (bot va ilova uchun umumiy) ─────────
 
 def sug_text(r):
     return (f"💡 <b>YANGI TAKLIF</b>\n\n📛 <b>{e(r['name']) or '—'}</b>\n🔗 {e(r['link'])}\n"
@@ -244,28 +248,69 @@ def sug_kb(sid):
     return kb([[("✅ Qo'shish", f"sgok:{sid}"), ("❌ Rad etish", f"sgno:{sid}")]])
 
 
-@public.message(S.suggest, F.text, ~F.text.startswith("/"))
-async def got_suggest(m: Message, state: FSMContext):
-    p = parse(m.text.strip().splitlines()[0])
+async def new_suggestion(bot, uid, text):
+    """Ilovadan kelgan taklifni saqlaydi. Natija: (ok, foydalanuvchiga matn)."""
+    day = int(time.time()) - 86400
+    if one("SELECT COUNT(*) FROM suggestions WHERE user=? AND created>?", uid, day) >= 3:
+        return False, "Bugun 3 ta taklif yubordingiz. Ertaga urinib ko'ring 🙂"
+    lines = text.strip().splitlines()
+    p = parse(lines[0]) if lines else None
     if not p:
-        return await m.answer("❌ Havola topilmadi. Namuna:\n<code>https://t.me/kanal</code>")
+        return False, "Havola topilmadi. Namuna: https://t.me/kanal"
     if kind_of(p[1]) == "private" and not p[0]:
-        return await m.answer("🔒 Yopiq kanal uchun nomini ham yozing:\n<code>Nomi https://t.me/+AbCdEf</code>")
-    await state.clear()
+        return False, "Yopiq kanal uchun nomini ham yozing: Nomi https://t.me/+AbCdEf"
     if q("SELECT 1 FROM channels WHERE link=?", p[1]):
-        return await m.answer("ℹ️ Bu kanal botda allaqachon bor.")
+        return False, "Bu kanal botda allaqachon bor."
+    if q("SELECT 1 FROM suggestions WHERE link=? AND status='wait'", p[1]):
+        return False, "Bu kanal allaqachon taklif qilingan, admin ko'rib chiqmoqda."
     sid = run("INSERT INTO suggestions(user,name,link,about,created) "
-              "VALUES(?,?,?,?,strftime('%s','now'))", m.from_user.id, *p).lastrowid
-    await m.answer("✅ <b>Rahmat!</b> Taklifingiz adminga yuborildi. Natijasini shu yerda bilasiz.")
-    r = q("SELECT * FROM suggestions WHERE id=?", sid)[0]
-    for a in ADMINS:
-        try:
-            await m.bot.send_message(a, sug_text(r), reply_markup=sug_kb(sid))
-        except Exception:
-            pass
+              "VALUES(?,?,?,?,strftime('%s','now'))", uid, *p).lastrowid
+    await notify(bot, sug_text(q("SELECT * FROM suggestions WHERE id=?", sid)[0]), sug_kb(sid))
+    return True, "✅ Rahmat! Taklifingiz adminga yuborildi. Natijasini bot orqali bilasiz."
 
 
-# ───────── Admin qismi ─────────
+def claim(sid, status):
+    """Taklifni faqat bir marta ko'rib chiqish mumkin: ikki admin bir vaqtda bosса ham."""
+    if not run("UPDATE suggestions SET status=? WHERE id=? AND status='wait'", status, sid).rowcount:
+        return None
+    return q("SELECT * FROM suggestions WHERE id=?", sid)[0]
+
+
+async def approve(bot, r, cat):
+    ok, info = await add_channel(bot, cat, (r["name"], r["link"], r["about"]))
+    try:
+        await bot.send_message(r["user"], f"🎉 Siz taklif qilgan <b>{e(info if ok else r['name'] or r['link'])}</b> kanali botga qo'shildi!")
+    except Exception:
+        pass
+    return ok, info
+
+
+async def rejected(bot, r):
+    try:
+        await bot.send_message(r["user"], f"😔 Afsuski, <b>{e(r['name'] or r['link'])}</b> kanali qo'shilmadi.")
+    except Exception:
+        pass
+
+
+# ───────── Foydalanuvchi qismi ─────────
+
+@public.message(CommandStart())
+async def start(m: Message, state: FSMContext):
+    await state.clear()
+    run("INSERT OR IGNORE INTO users(id,joined) VALUES(?,strftime('%s','now'))", m.from_user.id)
+    await m.answer(
+        f"👋 Salom, <b>{e(m.from_user.first_name or '')}</b>!\n\n"
+        f"📊 <b>DESK HUB</b> — {one('SELECT COUNT(*) FROM channels')} ta trading kanal bir joyda.\n\n"
+        "🔹 Kategoriyalar va 🏆 TOP kanallar\n"
+        "🔹 📅 Forex kalendar, muhim yangilikdan 30 daqiqa oldin ⚠️ ogohlantirish\n"
+        "🔹 🧰 Lot kalkulyatori va savdo sessiyalari\n"
+        "🔹 🎮 Trading o'yini\n\n"
+        "<i>Ochish uchun pastdagi tugmani bosing</i> 👇",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [Btn(text="📊 Ilovani ochish", web_app=WebAppInfo(url=URL))]]))
+
+
+# ───────── Admin qismi (bot ichida) ─────────
 
 @admin.message(Command("admin", "cancel"))
 async def panel(m: Message, state: FSMContext):
@@ -355,6 +400,7 @@ async def show_channel(c: CallbackQuery, ch_id):
     if not rows:
         return await c.answer("Topilmadi")
     r = rows[0]
+    pinned = r["pinned"] > time.time()
     moves = [[(f"↪️ {x['name']}", f"mv:{r['id']}:{x['id']}")]
              for x in q("SELECT * FROM cats WHERE id!=?", r["cat"])]
     await c.message.edit_text(
@@ -362,10 +408,13 @@ async def show_channel(c: CallbackQuery, ch_id):
         f"📝 {e(r['about']) if r['about'] else '<i>tavsif yo‘q</i>'}\n"
         f"👥 Obunachilar: <b>{r['members'] or '—'}</b>\n"
         f"👆 Bosishlar: <b>{r['clicks']}</b>\n"
-        f"{'✅ Tekshirilgan' if r['verified'] else '☑️ Tekshirilmagan'}",
+        f"🚩 Shikoyatlar: <b>{one('SELECT COUNT(*) FROM reports WHERE channel=? AND status=?', r['id'], 'wait')}</b>\n"
+        f"{'✅ Tekshirilgan' if r['verified'] else '☑️ Tekshirilmagan'}"
+        + (f"\n⭐ Tepada: {datetime.fromtimestamp(r['pinned'], TZ):%d.%m %H:%M} gacha" if pinned else ""),
         reply_markup=kb([[("✏️ Nomi", f"ed:{r['id']}:name"), ("✏️ Tavsif", f"ed:{r['id']}:about")],
                          [("☑️ Belgini olish" if r["verified"] else "✅ Tekshirilgan qilish", f"vf:{r['id']}"),
-                          ("🔄 Turini almashtirish", f"ty:{r['id']}")]]
+                          ("🔄 Turini almashtirish", f"ty:{r['id']}")],
+                         [("☆ Tepadan olish" if pinned else f"⭐ {PIN_DAYS} kunga tepaga", f"pin:{r['id']}")]]
                         + moves + [[("🗑 O'chirish", f"askdel:{r['id']}")],
                                    [("⬅️ Orqaga", f"ls:{r['cat']}:0")]]))
     await c.answer()
@@ -375,6 +424,13 @@ async def show_channel(c: CallbackQuery, ch_id):
 async def verify(c: CallbackQuery):
     ch = c.data.split(":")[1]
     run("UPDATE channels SET verified=1-verified WHERE id=?", ch)
+    await show_channel(c, ch)
+
+
+@admin.callback_query(F.data.startswith("pin:"))
+async def pin(c: CallbackQuery):
+    ch = c.data.split(":")[1]
+    toggle_pin(ch)
     await show_channel(c, ch)
 
 
@@ -511,15 +567,10 @@ async def sug(c: CallbackQuery):
     await c.answer()
 
 
-def waiting(sid):
-    rows = q("SELECT * FROM suggestions WHERE id=? AND status='wait'", sid)
-    return rows[0] if rows else None
-
-
 @admin.callback_query(F.data.startswith("sgok:"))
 async def sug_ok(c: CallbackQuery):
     sid = c.data.split(":")[1]
-    if not waiting(sid):
+    if not q("SELECT 1 FROM suggestions WHERE id=? AND status='wait'", sid):
         return await c.answer("Bu taklif allaqachon ko'rib chiqilgan", show_alert=True)
     await c.message.edit_reply_markup(reply_markup=kb(
         [[(r["name"], f"sgc:{sid}:{r['id']}")] for r in q("SELECT * FROM cats")]))
@@ -529,31 +580,21 @@ async def sug_ok(c: CallbackQuery):
 @admin.callback_query(F.data.startswith("sgc:"))
 async def sug_cat(c: CallbackQuery):
     _, sid, cat = c.data.split(":")
-    r = waiting(sid)
+    r = claim(sid, "ok")
     if not r:
         return await c.answer("Bu taklif allaqachon ko'rib chiqilgan", show_alert=True)
     await c.answer("⏳ Qo'shilmoqda...")
-    ok, info = await add_channel(c.bot, int(cat), (r["name"], r["link"], r["about"]))
-    run("UPDATE suggestions SET status='ok' WHERE id=?", sid)
+    ok, info = await approve(c.bot, r, int(cat))
     await c.message.edit_text(sug_text(r) + (f"\n\n✅ <b>Qo'shildi:</b> {e(info)}" if ok else f"\n\nℹ️ {info}"))
-    try:
-        await c.bot.send_message(r["user"], f"🎉 Siz taklif qilgan <b>{e(info if ok else r['name'] or r['link'])}</b> kanali botga qo'shildi!")
-    except Exception:
-        pass
 
 
 @admin.callback_query(F.data.startswith("sgno:"))
 async def sug_no(c: CallbackQuery):
-    sid = c.data.split(":")[1]
-    r = waiting(sid)
+    r = claim(c.data.split(":")[1], "no")
     if not r:
         return await c.answer("Bu taklif allaqachon ko'rib chiqilgan", show_alert=True)
-    run("UPDATE suggestions SET status='no' WHERE id=?", sid)
     await c.message.edit_text(sug_text(r) + "\n\n❌ <b>Rad etildi</b>")
-    try:
-        await c.bot.send_message(r["user"], f"😔 Afsuski, <b>{e(r['name'] or r['link'])}</b> kanali qo'shilmadi.")
-    except Exception:
-        pass
+    await rejected(c.bot, r)
     await c.answer()
 
 
@@ -609,12 +650,8 @@ async def fetch_cal(bot):
     except Exception:
         cal_fail += 1
         if cal_fail == 3:
-            for a in ADMINS:
-                try:
-                    await bot.send_message(a, "⚠️ <b>Forex kalendar yangilanmadi.</b> Manba ishlamayapti, "
-                                              "bot o'zi qayta urinib ko'radi.")
-                except Exception:
-                    pass
+            await notify(bot, "⚠️ <b>Forex kalendar yangilanmadi.</b> Manba ishlamayapti, "
+                              "bot o'zi qayta urinib ko'radi.")
 
 
 def ev_line(ev):
@@ -642,7 +679,7 @@ async def news_loop(bot):
                 text = (f"⚠️ <b>{mins} daqiqadan keyin muhim yangilik!</b>\n\n"
                         + "\n".join(ev_line(ev) for ev in due)
                         + "\n\n<i>Vaqt Toshkent bo'yicha. Bozorda keskin harakat bo'lishi mumkin, ehtiyot bo'ling.</i>")
-                asyncio.create_task(send_all(lambda uid: bot.send_message(uid, text)))
+                bg(send_all(lambda uid, t=text: bot.send_message(uid, t)))
             local = datetime.now(TZ)
             if CAL and local.hour == 8 and local.weekday() < 5 and once(f"d:{local.date()}"):
                 today = [ev for ev in CAL if ev["imp"] == "High"
@@ -651,7 +688,7 @@ async def news_loop(bot):
                     text = (f"📅 <b>BUGUNGI MUHIM YANGILIKLAR</b> ({len(today)} ta)\n\n"
                             + "\n".join(ev_line(ev) for ev in today)
                             + "\n\n<i>Har biridan 30 daqiqa oldin eslatamiz. To'liq kalendar ilovada.</i>")
-                    asyncio.create_task(send_all(lambda uid: bot.send_message(uid, text)))
+                    bg(send_all(lambda uid, t=text: bot.send_message(uid, t)))
         except Exception as x:
             print("news_loop:", x)
         await asyncio.sleep(60)
@@ -670,13 +707,29 @@ def user_id(init):
         return None
 
 
+async def payload(request):
+    """So'rov tanasi va Telegram tasdiqlagan foydalanuvchi."""
+    try:
+        b = await request.json()
+        u = safe_parse_webapp_init_data(TOKEN, b["init"]).user
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None, None
+    return (b, u) if u else (None, None)
+
+
+def answer(ok, msg):
+    return web.json_response({"ok": ok, "msg": msg})
+
+
 async def data(request):
     uid = user_id(request.headers.get("X-Init", ""))
-    rows = q("""SELECT c.id, c.cat, c.name, c.link, c.about, c.type, c.verified, c.members, c.photo,
-        c.created > strftime('%s','now') - 259200 AS fresh,
+    now = int(time.time())
+    rows = q("""SELECT c.id, c.cat, c.name, c.link, c.about, c.type, c.verified, c.members, c.photo, c.clicks,
+        c.created > ? AS fresh, c.pinned > ? AS top,
         COUNT(l.user) AS likes, COALESCE(MAX(l.user = ?), 0) AS liked
-        FROM channels c LEFT JOIN likes l ON l.channel = c.id GROUP BY c.id""", uid)
-    return web.json_response({"cats": [dict(r) for r in q("SELECT * FROM cats")],
+        FROM channels c LEFT JOIN likes l ON l.channel = c.id GROUP BY c.id""", now - 259200, now, uid)
+    return web.json_response({"admin": uid in ADMINS,
+                              "cats": [dict(r) for r in q("SELECT * FROM cats")],
                               "channels": [dict(r) for r in rows]})
 
 
@@ -717,6 +770,186 @@ async def click(request):
     return web.Response()
 
 
+async def api_suggest(request):
+    b, u = await payload(request)
+    if not u:
+        return web.Response(status=400)
+    return answer(*await new_suggestion(BOT, u.id, str(b.get("text", ""))))
+
+
+async def api_promote(request):
+    b, u = await payload(request)
+    if not u:
+        return web.Response(status=400)
+    p = parse(str(b.get("link", "")))
+    if not p:
+        return answer(False, "Kanal havolasini to'g'ri yozing: https://t.me/kanal")
+    if one("SELECT COUNT(*) FROM promos WHERE user=? AND created>?", u.id, int(time.time()) - 86400) >= 3:
+        return answer(False, "Bugun 3 ta so'rov yubordingiz. Ertaga urinib ko'ring.")
+    note = str(b.get("note", "")).strip()[:500]
+    run("INSERT INTO promos(user,uname,link,note,created) VALUES(?,?,?,?,strftime('%s','now'))",
+        u.id, u.username or "", p[1], note)
+    who = f'<a href="tg://user?id={u.id}">{e(u.first_name or "Foydalanuvchi")}</a>' + \
+          (f" (@{e(u.username)})" if u.username else "")
+    await notify(BOT, f"⭐ <b>TEPAGA CHIQARISH SO'ROVI</b>\n\n🔗 {e(p[1])}\n📝 {e(note) or '—'}\n👤 {who}")
+    return answer(True, "✅ So'rov yuborildi! Admin tez orada Telegram orqali bog'lanadi.")
+
+
+async def api_report(request):
+    b, u = await payload(request)
+    if not u or b.get("reason") not in REASONS:
+        return web.Response(status=400)
+    try:
+        ch = int(b["id"])
+    except (KeyError, ValueError, TypeError):
+        return web.Response(status=400)
+    rows = q("SELECT * FROM channels WHERE id=?", ch)
+    if not rows:
+        return answer(False, "Kanal topilmadi.")
+    if not run("INSERT OR IGNORE INTO reports(user,channel,reason,created) "
+               "VALUES(?,?,?,strftime('%s','now'))", u.id, ch, b["reason"]).rowcount:
+        return answer(False, "Bu kanal haqida allaqachon shikoyat yuborgansiz.")
+    n = one("SELECT COUNT(*) FROM reports WHERE channel=? AND status='wait'", ch)
+    await notify(BOT, f"🚩 <b>SHIKOYAT</b>\n\n📣 <b>{e(rows[0]['name'])}</b>\n🔗 {e(rows[0]['link'])}\n"
+                      f"❗️ {REASONS[b['reason']]}\n📊 Shu kanalga jami: <b>{n}</b>",
+                 kb([[("📣 Kanalni ochish", f"ch:{ch}")]]))
+    return answer(True, "🚩 Rahmat! Shikoyatingiz adminga yuborildi.")
+
+
+# ───────── Ilova ichidagi admin panel API ─────────
+
+async def a_stats(bot, uid, b):
+    now = int(time.time())
+
+    def wait(t):
+        return one(f"SELECT COUNT(*) FROM {t} WHERE status='wait'")
+    return {"users": one("SELECT COUNT(*) FROM users"),
+            "today": one("SELECT COUNT(*) FROM users WHERE joined>?", now - 86400),
+            "week": one("SELECT COUNT(*) FROM users WHERE joined>?", now - 604800),
+            "channels": one("SELECT COUNT(*) FROM channels"),
+            "clicks": one("SELECT COALESCE(SUM(clicks),0) FROM channels"),
+            "likes": one("SELECT COUNT(*) FROM likes"),
+            "sugs": wait("suggestions"), "reports": wait("reports"), "promos": wait("promos"),
+            "top": [dict(r) for r in q("SELECT name, clicks FROM channels ORDER BY clicks DESC LIMIT 10")]}
+
+
+async def a_add(bot, uid, b):
+    cat = int(b["cat"])
+    if not q("SELECT 1 FROM cats WHERE id=?", cat):
+        return {"error": "Kategoriya topilmadi"}
+    good, bad = [], []
+    for line in list(filter(str.strip, str(b.get("text", "")).splitlines()))[:50]:
+        p = parse(line)
+        if not p:
+            bad.append(f"{line[:60]} — havola topilmadi")
+            continue
+        ok, info = await add_channel(bot, cat, p)
+        (good if ok else bad).append(info if ok else f"{p[0] or p[1]} — {info}")
+    return {"good": good, "bad": bad}
+
+
+async def a_set(bot, uid, b):
+    ch, op = int(b["id"]), b.get("op")
+    if op == "verify":
+        run("UPDATE channels SET verified=1-verified WHERE id=?", ch)
+    elif op == "pin":
+        toggle_pin(ch)
+    elif op == "delete":
+        run("DELETE FROM channels WHERE id=?", ch)
+    else:
+        return {"error": "Noma'lum amal"}
+    return {"ok": True}
+
+
+async def a_sugs(bot, uid, b):
+    return {"items": [dict(r) for r in q("SELECT * FROM suggestions WHERE status='wait' ORDER BY id LIMIT 30")]}
+
+
+async def a_sug(bot, uid, b):
+    sid, cat = int(b["sid"]), b.get("cat")
+    if cat is not None and not q("SELECT 1 FROM cats WHERE id=?", int(cat)):
+        return {"error": "Kategoriya topilmadi"}
+    r = claim(sid, "no" if cat is None else "ok")
+    if not r:
+        return {"info": "Bu taklif allaqachon ko'rib chiqilgan"}
+    if cat is None:
+        await rejected(bot, r)
+        return {"info": "❌ Rad etildi"}
+    ok, info = await approve(bot, r, int(cat))
+    return {"info": f"✅ Qo'shildi: {info}" if ok else f"ℹ️ {info}"}
+
+
+async def a_reports(bot, uid, b):
+    rows = q("""SELECT r.id, r.channel, r.reason, r.created, c.name, c.link FROM reports r
+        JOIN channels c ON c.id = r.channel WHERE r.status='wait' ORDER BY r.id DESC LIMIT 50""")
+    return {"items": [dict(r, reason=REASONS.get(r["reason"], r["reason"])) for r in rows]}
+
+
+async def a_report_done(bot, uid, b):
+    run("UPDATE reports SET status='done' WHERE id=?", int(b["id"]))
+    return {"ok": True}
+
+
+async def a_promos(bot, uid, b):
+    return {"items": [dict(r) for r in q("SELECT * FROM promos WHERE status='wait' ORDER BY id DESC LIMIT 50")]}
+
+
+async def a_promo_done(bot, uid, b):
+    run("UPDATE promos SET status='done' WHERE id=?", int(b["id"]))
+    return {"ok": True}
+
+
+async def a_cast(bot, uid, b):
+    text = str(b.get("text", "")).strip()[:4000]
+    if not text:
+        return {"error": "Matn bo'sh"}
+
+    async def job():
+        sent = await send_all(lambda u: bot.send_message(u, e(text)))
+        try:
+            await bot.send_message(uid, f"✅ <b>Xabar yuborildi: {sent}</b>")
+        except Exception:
+            pass
+    bg(job())
+    return {"users": one("SELECT COUNT(*) FROM users")}
+
+
+async def a_backup(bot, uid, b):
+    stamp = datetime.now(TZ).strftime("%Y-%m-%d_%H-%M")
+    path = os.path.join(tempfile.gettempdir(), f"deskhub_{stamp}.db")
+    dst = sqlite3.connect(path)
+    try:
+        db.backup(dst)
+    finally:
+        dst.close()
+    try:
+        await bot.send_document(uid, FSInputFile(path), caption=(
+            f"💾 <b>Backup</b> · {stamp}\n"
+            "<i>Tiklash: botni to'xtating, data.db o'rniga shu faylni qo'ying va qayta ishga tushiring.</i>"))
+    finally:
+        os.remove(path)
+    return {"ok": True}
+
+
+ACTS = {"stats": a_stats, "add": a_add, "set": a_set, "sugs": a_sugs, "sug": a_sug,
+        "reports": a_reports, "report_done": a_report_done, "promos": a_promos,
+        "promo_done": a_promo_done, "cast": a_cast, "backup": a_backup}
+
+
+async def admin_api(request):
+    b, u = await payload(request)
+    if not u or u.id not in ADMINS:
+        return web.Response(status=403)
+    fn = ACTS.get(b.get("act"))
+    if not fn:
+        return web.Response(status=400)
+    try:
+        return web.json_response(await fn(BOT, u.id, b))
+    except Exception as x:
+        print("admin_api:", b.get("act"), x)
+        return web.json_response({"error": f"Xatolik: {x}"})
+
+
 def make_bot():
     try:
         from aiogram.client.default import DefaultBotProperties
@@ -726,24 +959,29 @@ def make_bot():
 
 
 async def main():
+    global BOT
+    BOT = make_bot()
     app = web.Application()
     app.add_routes([web.get("/", index), web.get("/api/data", data),
                     web.get("/api/calendar", calendar),
                     web.get("/api/photo/{name}", photo),
                     web.post("/api/click", click),
-                    web.post("/api/like", like)])
+                    web.post("/api/like", like),
+                    web.post("/api/suggest", api_suggest),
+                    web.post("/api/promote", api_promote),
+                    web.post("/api/report", api_report),
+                    web.post("/api/admin", admin_api)])
     runner = web.AppRunner(app)
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", PORT).start()
-    bot = make_bot()
     dp = Dispatcher()
     dp.include_routers(public, admin)
     try:
-        await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="📊 Ochish", web_app=WebAppInfo(url=URL)))
+        await BOT.set_chat_menu_button(menu_button=MenuButtonWebApp(text="📊 Ochish", web_app=WebAppInfo(url=URL)))
     except Exception:
         pass
-    asyncio.create_task(news_loop(bot))
-    await dp.start_polling(bot)
+    bg(news_loop(BOT))
+    await dp.start_polling(BOT)
 
 
 if __name__ == "__main__":
