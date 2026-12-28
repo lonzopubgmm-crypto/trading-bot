@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>СберБанк Онлайн</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --sber-green: #21a038;
+      --sber-green-dark: #19822c;
+      --text-main: #141414;
+      --text-muted: #767a82;
+      --card-bg: #ffffff;
+      --tile-bg: #f4f5f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #e2e6ee;
+      color: var(--text-main);
+      width: 100%;
+      height: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .stage {
+      width: 100%;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .app-frame {
+      width: 100%;
+      max-width: 412px;
+      min-height: 100dvh;
+      height: 100dvh;
+      background: linear-gradient(180deg, #d2ebe1 0%, #e4f1ec 18%, #f2f3f7 40%, #f2f3f7 100%);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (max-width: 479px) {
+      .app-frame {
+        max-width: 100%;
+        border-radius: 0;
+      }
+    }
+
+    @media (min-width: 480px) {
+      .stage { padding: 18px 12px; }
+      .app-frame {
+        min-height: calc(100vh - 36px);
+        height: min(880px, calc(100vh - 36px));
+        border-radius: 36px;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.06);
+        overflow: hidden;
+      }
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Simulated iOS Status Bar */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 22px 6px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #141414;
+      flex-shrink: 0;
+    }
+    .battery-body {
+      width: 24px;
+      height: 12px;
+      border-radius: 4px;
+      background: #34c759;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .battery-cap {
+      width: 2px;
+      height: 5px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 0 2px 2px 0;
+      display: inline-block;
+    }
+
+    /* Top Header */
+    .top-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px 10px;
+      flex-shrink: 0;
+    }
+    .avatar-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid #21a038;
+      background: linear-gradient(135deg, #21a038, #147a4c);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .search-pill {
+      flex: 1;
+      height: 38px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: #4b5a55;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 0 12px;
+      min-width: 0;
+    }
+    .hdr-icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      background: rgba(255, 255, 255, 0.55);
+      color: #3f4c47;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Scroll Body */
+    .scroll-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 12px calc(86px + env(safe-area-inset-bottom, 0px));
+    }
+    .tab-view { display: none; animation: fadeIn 0.2s ease; }
+    .tab-view.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .white-card {
+      background: #fff;
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: 0 2px 10px rgba(16, 24, 40, 0.04);
+      margin-bottom: 14px;
+    }
+
+    /* Mini Card Visual */
+    .mini-green-card {
+      width: 34px;
+      height: 22px;
+      border-radius: 5px;
+      background: linear-gradient(135deg, #1b2824 0%, #21a038 100%);
+      position: relative;
+      margin-bottom: 4px;
+    }
+    .mini-green-card::after {
+      content: "";
+      position: absolute;
+      width: 7px;
+      height: 5px;
+      border-radius: 1px;
+      background: #ffd447;
+      left: 5px;
+      top: 8px;
+    }
+
+    /* Transfer Input Bar */
+    .transfer-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .transfer-input-btn {
+      flex: 1;
+      height: 48px;
+      border-radius: 16px;
+      border: none;
+      background: #f2f3f5;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #141414;
+      font-size: 14.5px;
+      cursor: pointer;
+      min-width: 0;
+      text-align: left;
+    }
+    .transfer-go-btn {
+      width: 48px;
+      height: 44px;
+      border-radius: 14px;
+      border: none;
+      background: var(--sber-green);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(33, 160, 56, 0.25);
+    }
+    .transfer-go-btn:active { background: var(--sber-green-dark); transform: scale(0.96); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid #eaedf2;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 8px 4px calc(10px + env(safe-area-inset-bottom, 0px));
+      z-index: 20;
+    }
+    @media (min-width: 480px) { .bottom-nav { position: absolute; } }
+    .nav-btn {
+      border: none;
+      background: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: #9aa0a6;
+      cursor: pointer;
+      padding: 2px 0;
+    }
+    .nav-btn.active { color: var(--sber-green); font-weight: 600; }
+    .nav-pay-pill {
+      width: 28px;
+      height: 20px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-btn.active .nav-pay-pill { background: var(--sber-green); }
+    .nav-btn:not(.active) .nav-pay-pill { background: #9aa0a6; }
+
+    /* Bottom Sheets / Modals */
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 40;
+    }
+    .sheet-backdrop.open { display: flex; }
+    #statementSheet { z-index: 65; }
+
+    .sheet-panel {
+      width: 100%;
+      max-height: 92%;
+      background: #f2f3f7;
+      border-radius: 26px 26px 0 0;
+      padding: 12px 16px 24px;
+      overflow-y: auto;
+      animation: slideUp 0.22s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(32px); opacity: 0.9; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .grabber { width: 38px; height: 4px; border-radius: 99px; background: #cbd1db; margin: 0 auto 12px; }
+
+    /* Step 1: Full-screen "Перевод доставлен" (z-index: 45) */
+    .delivered-overlay {
+      position: absolute;
+      inset: 0;
+      background: #f6f7f9;
+      z-index: 45;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      animation: fadeIn 0.2s ease;
+    }
+    .delivered-overlay.open { display: flex; }
+
+    /* Step 2: FULL-SCREEN Pure White Receipt View (z-index: 80) */
+    #receiptSheet {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      z-index: 80;
+      display: none;
+      flex-direction: column;
+      animation: slideInRight 0.2s ease;
+    }
+    #receiptSheet.open { display: flex; }
+    @keyframes slideInRight {
+      from { transform: translateX(24px); opacity: 0.95; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    /* Segmented Pills */
+    .type-pill {
+      padding: 8px 6px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1.5px solid #e2e5ec;
+      background: #fff;
+      color: #4b5563;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+      line-height: 1.25;
+    }
+    .type-pill.active {
+      border-color: var(--sber-green);
+      background: #edf9f0;
+      color: var(--sber-green);
+    }
+
+    /* Toast */
+    .toast {
+      position: absolute;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(20, 20, 20, 0.92);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 95;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Print Styles */
+    #printStatementArea { display: none; }
+    @media print {
+      body, html, .stage { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+      .app-frame {
+        max-width: 100% !important;
+        min-height: auto !important;
+        max-height: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        background: #fff !important;
+      }
+      .status-bar, .top-header, .scroll-body, .bottom-nav, #transferSheet, #deliveredOverlay, #toast, .no-print {
+        display: none !important;
+      }
+      body.print-receipt #receiptSheet {
+        display: block !important;
+        position: static !important;
+        background: #fff !important;
+      }
+      body.print-receipt #statementSheet { display: none !important; }
+      body.print-receipt .receipt-paper {
+        max-width: 440px;
+        margin: 16px auto !important;
+        padding: 16px !important;
+      }
+      body.print-statement #receiptSheet,
+      body.print-statement #statementSheet { display: none !important; }
+      body.print-statement #printStatementArea {
+        display: block !important;
+        padding: 24px;
+        color: #141414;
+      }
+      .pdf-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; }
+      .pdf-table th, .pdf-table td { border: 1px solid #d9dde5; padding: 8px; text-align: left; }
+      .pdf-table th { background: #f2f3f5; font-weight: 700; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="app-frame">
+
+      <!-- Simulated iOS Status Bar -->
+      <div class="status-bar">
+        <div class="flex items-center gap-1">
+          <span>19:30</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="#141414"><path d="M21 3L3 10.5l7.5 2.5L13 20.5 21 3z"/></svg>
+        </div>
+        <div class="flex items-center gap-1.5 text-xs font-bold">
+          <svg width="16" height="11" viewBox="0 0 18 12" fill="#141414">
+            <rect x="0" y="8" width="3" height="4" rx="1"/>
+            <rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/>
+            <rect x="9" y="3" width="3" height="9" rx="1"/>
+            <rect x="13.5" y="0" width="3" height="12" rx="1"/>
+          </svg>
+          <span>LTE</span>
+          <span class="inline-flex items-center gap-0.5">
+            <span class="battery-body">30</span>
+            <span class="battery-cap"></span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Top Header -->
+      <header class="top-header">
+        <button type="button" class="avatar-btn" onclick="showToast('Профиль: Алексей П.')" aria-label="Профиль">АП</button>
+
+        <button type="button" class="search-pill" onclick="openTransferSheet('', 'На карту Visa')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m19.5 19.5-3.2-3.2" stroke-linecap="round" />
+            <path d="M17.5 2.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="currentColor" stroke="none" />
+          </svg>
+          <span class="truncate">Поиск с GigaChat</span>
+        </button>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" class="hdr-icon-btn" onclick="openStatementSheet()" title="Выписка PDF" aria-label="Выписка PDF">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <path d="M14 2v6h6M8 13h8M8 17h5"/>
+            </svg>
+          </button>
+          <button type="button" class="hdr-icon-btn" onclick="showToast('Новых уведомлений нет')" aria-label="Уведомления">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Views -->
+      <main class="scroll-body no-scrollbar">
+
+        <!-- TAB: ГЛАВНАЯ -->
+        <section id="tab-home" class="tab-view active">
+          <div class="flex items-end justify-between px-0.5 pt-1 pb-3">
+            <div>
+              <div class="text-[13px] font-medium text-[#5b6561] mb-0.5">В кошельке</div>
+              <div class="flex items-center gap-1.5 text-[28px] font-bold tracking-tight leading-none">
+                <span id="walletBal">0 ₽</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5b6561" stroke-width="2.5" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 text-[#141414]">
+              <button type="button" class="p-1 cursor-pointer" onclick="toggleBalances()" aria-label="Скрыть или показать баланс">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+              </button>
+              <button type="button" class="p-1 cursor-pointer" onclick="openStatementSheet()" aria-label="Выписка PDF">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <circle cx="5" cy="12" r="2"/>
+                  <circle cx="12" cy="12" r="2"/>
+                  <circle cx="19" cy="12" r="2"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Horizontal Card Strip -->
+          <div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-3.5 px-3.5 mb-3.5">
+            <div class="flex flex-col gap-2 shrink-0">
+              <button type="button" class="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#141414]" onclick="showToast('Сканер QR')" aria-label="QR">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+              <button type="button" class="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#141414]" onclick="showToast('Защита активна')" aria-label="Защита">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="min-w-[162px] h-[120px] rounded-[20px] bg-white p-3.5 flex flex-col justify-between shrink-0 shadow-sm cursor-pointer" onclick="openTransferSheet('', 'Перевод клиенту СберБанка')">
+              <div>
+                <div class="mini-green-card"></div>
+                <div class="text-xs text-[#767a82]">•• 8831</div>
+              </div>
+              <div>
+                <div class="text-[19px] font-bold tracking-tight leading-tight" id="cardBal1">14 250,50 ₽</div>
+                <div class="text-xs text-[#767a82] mt-0.5">Счёт •• 1042</div>
+              </div>
+            </div>
+
+            <div class="min-w-[138px] h-[120px] rounded-[20px] bg-white p-3.5 flex flex-col justify-between shrink-0 shadow-sm cursor-pointer" onclick="showToast('Бонусы: 49')">
+              <div class="w-8 h-8 rounded-[10px] rounded-bl-sm bg-[#21a038] text-white font-extrabold text-base flex items-center justify-center">С</div>
+              <div>
+                <div class="text-[19px] font-bold tracking-tight leading-tight">49</div>
+                <div class="text-xs text-[#767a82] mt-0.5">Бонусы</div>
+              </div>
+            </div>
+
+            <div class="min-w-[116px] h-[120px] rounded-[20px] bg-white p-3.5 flex flex-col justify-between shrink-0 shadow-sm cursor-pointer" onclick="showToast('Оформление новой карты')">
+              <div class="w-8 h-8 rounded-full border-2 border-[#141414] flex items-center justify-center text-[#141414] font-bold text-lg">+</div>
+              <div>
+                <div class="text-[13px] font-semibold leading-tight">Оформить</div>
+                <div class="text-xs text-[#767a82] mt-0.5">карту</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- История Card -->
+          <div class="white-card">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-[20px] font-bold tracking-tight flex items-center gap-1.5 m-0">
+                История
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#767a82" stroke-width="2.4" stroke-linecap="round"><path d="m18 15-6-6-6 6"/></svg>
+              </h2>
+              <div class="flex items-center gap-2.5">
+                <button type="button" class="text-[12.5px] font-semibold text-[#21a038] bg-[#edf9f0] px-2.5 py-1 rounded-full cursor-pointer" onclick="openStatementSheet()">Выписка PDF</button>
+                <button type="button" class="text-[14px] font-semibold text-[#21a038] cursor-pointer" onclick="openStatementSheet()">Все</button>
+              </div>
+            </div>
+            <div id="historyList" class="flex flex-col gap-0.5"></div>
+          </div>
+
+          <!-- Переводы Card -->
+          <div class="white-card">
+            <h2 class="text-[20px] font-bold tracking-tight mb-3">Переводы</h2>
+            <div class="transfer-bar">
+              <button type="button" class="transfer-input-btn" onclick="openTransferSheet('', 'На карту Visa')">
+                <span class="truncate pr-2">На Сбер или в другой банк</span>
+                <svg class="text-[#9aa0a6] shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4-10 10"/></svg>
+              </button>
+              <button type="button" class="transfer-go-btn" onclick="openTransferSheet('', 'На карту Visa')" aria-label="Перевести">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+            </div>
+            <div class="flex gap-3 overflow-x-auto no-scrollbar pb-0.5">
+              <button type="button" class="w-[62px] shrink-0 flex flex-col items-center gap-1.5" onclick="openTransferSheet('Алексей П.', 'Перевод клиенту СберБанка')">
+                <div class="w-14 h-14 rounded-[18px] bg-[#f4f5f7] flex items-center justify-center text-[#141414]">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>
+                </div>
+                <span class="text-[11px] leading-tight text-center">Между своими</span>
+              </button>
+              <button type="button" class="w-[62px] shrink-0 flex flex-col items-center gap-1.5" onclick="openTransferSheet('Максим Р.', 'На карту Visa')">
+                <div class="w-14 h-14 rounded-[18px] bg-[#eef2ff] text-[#1a46c4] font-extrabold text-[13px] flex items-center justify-center">VISA</div>
+                <span class="text-[11px] leading-tight text-center">На карту Visa</span>
+              </button>
+              <button type="button" class="w-[62px] shrink-0 flex flex-col items-center gap-1.5" onclick="openTransferSheet('Дарья С.', 'По СБП')">
+                <div class="w-14 h-14 rounded-[18px] bg-[#f4f5f7] text-[#5b6069] font-semibold text-[15px] flex items-center justify-center">ДС</div>
+                <span class="text-[11px] leading-tight text-center">Дарья С.</span>
+              </button>
+              <button type="button" class="w-[62px] shrink-0 flex flex-col items-center gap-1.5" onclick="openTransferSheet('Иван К.', 'Перевод клиенту СберБанка')">
+                <div class="w-14 h-14 rounded-[18px] bg-[#f4f5f7] text-[#5b6069] font-semibold text-[15px] flex items-center justify-center">ИК</div>
+                <span class="text-[11px] leading-tight text-center">Иван К.</span>
+              </button>
+              <button type="button" class="w-[62px] shrink-0 flex flex-col items-center gap-1.5" onclick="openTransferSheet('Ольга Н.', 'По СБП')">
+                <div class="w-14 h-14 rounded-[18px] bg-[#f4f5f7] text-[#5b6069] font-semibold text-[15px] flex items-center justify-center">ОН</div>
+                <span class="text-[11px] leading-tight text-center">Ольга Н.</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: ПЛАТЕЖИ -->
+        <section id="tab-payments" class="tab-view">
+          <div class="flex items-center justify-between px-0.5 pt-1 pb-3.5">
+            <h1 class="text-[30px] font-bold tracking-tight leading-none m-0">Платежи</h1>
+            <button type="button" class="p-1.5 text-[#141414]" onclick="openStatementSheet()" title="Выписка PDF" aria-label="Выписка PDF">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <path d="M14 2v6h6M8 13h8M8 17h5"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mb-3.5">
+            <button type="button" class="bg-white rounded-[20px] p-3.5 min-h-[112px] flex flex-col justify-between text-left shadow-sm" onclick="showToast('Сканер QR или телефон')">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round">
+                <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>
+                <rect x="8.5" y="8.5" width="2.5" height="2.5" fill="#141414" stroke="none"/>
+                <rect x="13" y="8.5" width="2.5" height="2.5" fill="#141414" stroke="none"/>
+                <rect x="8.5" y="13" width="2.5" height="2.5" fill="#141414" stroke="none"/>
+                <rect x="13" y="13" width="2.5" height="2.5" fill="#141414" stroke="none"/>
+              </svg>
+              <span class="text-[14px] font-medium leading-snug text-[#141414]">Сканировать QR или телефон</span>
+            </button>
+
+            <button type="button" class="bg-white rounded-[20px] p-3.5 min-h-[112px] flex flex-col justify-between text-left shadow-sm" onclick="openTransferSheet('Мобильная связь', 'По СБП')">
+              <div class="flex items-center">
+                <span class="w-6 h-6 rounded-full border-2 border-white bg-[#10b981] text-white text-[8px] font-bold flex items-center justify-center z-40">М</span>
+                <span class="w-6 h-6 rounded-full border-2 border-white bg-[#ef4444] text-white text-[8px] font-bold flex items-center justify-center -ml-2 z-30">Т</span>
+                <span class="w-6 h-6 rounded-full border-2 border-white bg-[#f59e0b] text-white text-[8px] font-bold flex items-center justify-center -ml-2 z-20">С</span>
+                <span class="w-6 h-6 rounded-full border-2 border-white bg-[#3b82f6] text-white text-[8px] font-bold flex items-center justify-center -ml-2 z-10">О</span>
+              </div>
+              <span class="text-[14px] font-medium leading-snug text-[#141414]">Оплатить мобильную связь</span>
+            </button>
+          </div>
+
+          <div class="white-card">
+            <h2 class="text-[20px] font-bold tracking-tight mb-3.5">Недавно платили</h2>
+            <div class="flex gap-3 overflow-x-auto no-scrollbar pb-0.5">
+              <button type="button" class="w-[62px] shrink-0 flex flex-col items-center gap-1.5" onclick="showToast('Автоплатежи')">
+                <div class="w-14 h-14 rounded-[18px] bg-[#f4f5f7] flex items-center justify-center text-[#141414]">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                    <path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>
+                    <text x="9.5" y="15.2" font-size="9.5" font-weight="700" fill="#141414" stroke="none">₽</text>
+                  </svg>
+                </div>
+                <span class="text-[11px] leading-tight text-center">Автоплатежи</span>
+              </button>
+              <button type="button" class="w-[62px] shrink-0 flex flex-col items-center gap-1.5" onclick="openTransferSheet('Связь Плюс', 'По СБП')">
+                <div class="w-14 h-14 rounded-[18px] bg-[#eef2ff] text-[#3730a3] font-bold text-[12px] flex items-center justify-center">СП</div>
+                <span class="text-[11px] leading-tight text-center">Связь Плюс</span>
+              </button>
+              <button type="button" class="w-[62px] shrink-0 flex flex-col items-center gap-1.5" onclick="openTransferSheet('Максим Р.', 'На карту Visa')">
+                <div class="w-14 h-14 rounded-[18px] bg-[#eef2ff] text-[#1a46c4] font-extrabold text-[13px] flex items-center justify-center">VISA</div>
+                <span class="text-[11px] leading-tight text-center">Visa •• 4410</span>
+              </button>
+              <button type="button" class="w-[62px] shrink-0 flex flex-col items-center gap-1.5" onclick="openTransferSheet('Коммунальные', 'По СБП')">
+                <div class="w-14 h-14 rounded-[18px] bg-[#f4f5f7] flex items-center justify-center text-[#141414]">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+                </div>
+                <span class="text-[11px] leading-tight text-center">ЖКУ Онлайн</span>
+              </button>
+              <button type="button" class="w-[62px] shrink-0 flex flex-col items-center gap-1.5" onclick="openTransferSheet('Интернет Дом', 'По СБП')">
+                <div class="w-14 h-14 rounded-[18px] bg-[#f4f5f7] flex items-center justify-center text-[#141414]">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="19.5" r="1" fill="#141414"/></svg>
+                </div>
+                <span class="text-[11px] leading-tight text-center">Интернет</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="white-card">
+            <h2 class="text-[20px] font-bold tracking-tight mb-3">Перевести</h2>
+            <div class="transfer-bar">
+              <button type="button" class="transfer-input-btn" onclick="openTransferSheet('', 'На карту Visa')">
+                <span class="truncate pr-2">На Сбер или в другой банк</span>
+                <svg class="text-[#9aa0a6] shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4-10 10"/></svg>
+              </button>
+              <button type="button" class="transfer-go-btn" onclick="openTransferSheet('', 'На карту Visa')" aria-label="Перевести">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+            </div>
+            <div class="flex gap-3 overflow-x-auto no-scrollbar pb-0.5">
+              <button type="button" class="w-[62px] shrink-0 flex flex-col items-center gap-1.5" onclick="openTransferSheet('Алексей П.', 'Перевод клиенту СберБанка')">
+                <div class="w-14 h-14 rounded-[18px] bg-[#f4f5f7] flex items-center justify-center text-[#141414]">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>
+                </div>
+                <span class="text-[11px] leading-tight text-center">Между своими</span>
+              </button>
+              <button type="button" class="w-[62px] shrink-0 flex flex-col items-center gap-1.5" onclick="openTransferSheet('Максим Р.', 'На карту Visa')">
+                <div class="w-14 h-14 rounded-[18px] bg-[#f4f5f7] text-[#5b6069] font-semibold text-[15px] flex items-center justify-center">МР</div>
+                <span class="text-[11px] leading-tight text-center">Максим Р.</span>
+              </button>
+              <button type="button" class="w-[62px] shrink-0 flex flex-col items-center gap-1.5" onclick="openTransferSheet('Дарья С.', 'По СБП')">
+                <div class="w-14 h-14 rounded-[18px] bg-[#f4f5f7] text-[#5b6069] font-semibold text-[15px] flex items-center justify-center">ДС</div>
+                <span class="text-[11px] leading-tight text-center">Дарья С.</span>
+              </button>
+              <button type="button" class="w-[62px] shrink-0 flex flex-col items-center gap-1.5" onclick="openTransferSheet('Иван К.', 'Перевод клиенту СберБанка')">
+                <div class="w-14 h-14 rounded-[18px] bg-[#f4f5f7] text-[#5b6069] font-semibold text-[15px] flex items-center justify-center">ИК</div>
+                <span class="text-[11px] leading-tight text-center">Иван К.</span>
+              </button>
+              <button type="button" class="w-[62px] shrink-0 flex flex-col items-center gap-1.5" onclick="openTransferSheet('Ольга Н.', 'По СБП')">
+                <div class="w-14 h-14 rounded-[18px] bg-[#f4f5f7] text-[#5b6069] font-semibold text-[15px] flex items-center justify-center">ОН</div>
+                <span class="text-[11px] leading-tight text-center">Ольга Н.</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="w-full bg-white rounded-[22px] p-4 flex items-center justify-between shadow-sm" onclick="openStatementSheet()">
+            <span class="text-[19px] font-bold tracking-tight">Дома и авто</span>
+            <span class="w-8 h-8 rounded-[10px] bg-[#f2f3f5] flex items-center justify-center text-[#141414]">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+            </span>
+          </button>
+        </section>
+
+      </main>
+
+      <!-- 5-Tab Bottom Navigation -->
+      <nav class="bottom-nav" aria-label="Навигация">
+        <button type="button" class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3 3 10.5V20a1 1 0 0 0 1 1h5v-6h6v6h5a1 1 0 0 0 1-1v-9.5L12 3z"/>
+          </svg>
+          <span>Главная</span>
+        </button>
+
+        <button type="button" class="nav-btn" onclick="showToast('Раздел: Накопления')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="4" y="12" width="4" height="8" rx="1.5"/>
+            <rect x="10" y="6" width="4" height="14" rx="1.5"/>
+            <rect x="16" y="10" width="4" height="10" rx="1.5"/>
+          </svg>
+          <span>Накопления</span>
+        </button>
+
+        <button type="button" class="nav-btn" onclick="showToast('Раздел: Для жизни')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2.8c2.6 0 4.6 1.5 5.4 3.8 2.2.8 3.6 2.8 3.6 5.2 0 2.6-1.6 4.7-4 5.4-.9 2.2-2.8 3.8-5 3.8s-4.1-1.6-5-3.8c-2.4-.7-4-2.8-4-5.4 0-2.4 1.4-4.4 3.6-5.2.8-2.3 2.8-3.8 5.4-3.8z"/>
+          </svg>
+          <span>Для жизни</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-tab="payments" onclick="switchTab('payments')">
+          <span class="nav-pay-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+          </span>
+          <span>Платежи</span>
+        </button>
+
+        <button type="button" class="nav-btn" onclick="showToast('Раздел: Кредиты')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M4 9.5 14.5 4l1.5 3H6a2 2 0 0 0-2 2v.5z"/>
+            <rect x="3" y="9" width="18" height="11" rx="3"/>
+          </svg>
+          <span>Кредиты</span>
+        </button>
+      </nav>
+
+      <!-- Unlimited Transfer Bottom Sheet -->
+      <div class="sheet-backdrop" id="transferSheet" onclick="if(event.target===this) closeSheet('transferSheet')">
+        <div class="sheet-panel">
+          <div class="grabber"></div>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-[19px] font-bold m-0">Перевод</h2>
+            <button type="button" class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-sm font-bold cursor-pointer" onclick="closeSheet('transferSheet')">✕</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mb-3.5" id="typeSelector">
+            <button type="button" class="type-pill" data-type="Перевод клиенту СберБанка" onclick="selectTransferType(this)">Перевод клиенту СберБанка</button>
+            <button type="button" class="type-pill" data-type="По СБП" onclick="selectTransferType(this)">По СБП</button>
+            <button type="button" class="type-pill active" data-type="На карту Visa" onclick="selectTransferType(this)">На карту Visa</button>
+          </div>
+
+          <form onsubmit="submitTransfer(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-[#767a82] mb-1">Имя и фамилия получателя (необязательно)</label>
+              <input id="trRecipientName" type="text" placeholder="Например: Максим Р." class="w-full h-11 rounded-[14px] border border-[#e2e5ec] bg-white px-3 text-[14.5px] outline-none focus:border-[#21a038]" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-[#767a82] mb-1">Номер карты или телефона</label>
+              <input id="trRecipientCard" type="text" required placeholder="Например: Visa •• 4410 или +7 900 000-00-00" class="w-full h-11 rounded-[14px] border border-[#e2e5ec] bg-white px-3 text-[14.5px] outline-none focus:border-[#21a038]" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-[#767a82] mb-1">Сумма перевода</label>
+                <input id="trAmount" type="number" step="0.01" min="0.01" required placeholder="1000" class="w-full h-11 rounded-[14px] border border-[#e2e5ec] bg-white px-3 text-[16px] font-bold outline-none focus:border-[#21a038]" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#767a82] mb-1">Дата</label>
+                <input id="trDate" type="date" required class="w-full h-11 rounded-[14px] border border-[#e2e5ec] bg-white px-3 text-[13.5px] outline-none focus:border-[#21a038]" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-[#767a82] mb-1">Комментарий (необязательно)</label>
+              <input id="trComment" type="text" placeholder="Сообщение получателю" class="w-full h-11 rounded-[14px] border border-[#e2e5ec] bg-white px-3 text-[14px] outline-none focus:border-[#21a038]" />
+            </div>
+
+            <button type="submit" class="w-full h-12 rounded-[14px] bg-[#21a038] active:bg-[#19822c] text-white text-[15px] font-semibold shadow-md mt-2">
+              Перевести
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Step 1: Full-screen "Перевод доставлен" (z-index: 45) -->
+      <div class="delivered-overlay" id="deliveredOverlay">
+        <div class="flex items-center justify-between px-4 pt-3.5 pb-2 relative">
+          <button type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-[#21a038]" onclick="closeDelivered()" aria-label="Назад">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <div class="text-[17px] font-bold text-[#141414] absolute left-1/2 -translate-x-1/2 whitespace-nowrap">Перевод доставлен</div>
+          <div class="w-9"></div>
+        </div>
+
+        <div class="flex-1 flex flex-col items-center justify-center px-6 pb-8 text-center">
+          <div class="w-[124px] h-[124px] rounded-full bg-[#21a038]/10 flex items-center justify-center mb-5">
+            <div class="w-[92px] h-[92px] rounded-full bg-[#21a038]/20 flex items-center justify-center">
+              <div class="w-[64px] h-[64px] rounded-full bg-[#21a038] text-white flex items-center justify-center shadow-lg">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </div>
+            </div>
+          </div>
+          <div id="delivAmount" class="text-[34px] font-extrabold tracking-tight text-[#141414] leading-tight">1 000 ₽</div>
+          <div id="delivRecipient" class="text-[18px] font-semibold text-[#141414] mt-2"></div>
+        </div>
+
+        <div class="bg-white rounded-t-[26px] px-4 pt-2.5 pb-6 shadow-[0_-8px_28px_rgba(15,23,42,0.06)]">
+          <div class="grabber"></div>
+          <button type="button" class="w-full flex items-center gap-3.5 py-3.5 px-1 border-b border-[#f0f2f5] text-[15px] font-medium text-[#141414] text-left cursor-pointer" onclick="openReceiptModal()">
+            <span class="w-9 h-9 rounded-[10px] bg-[#edf9f0] text-[#21a038] flex items-center justify-center shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v18l-3-2-2 2-3-2-3 2-2-2-3 2V3z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+            </span>
+            <span>Сохранить чек</span>
+          </button>
+          <button type="button" class="w-full flex items-center gap-3.5 py-3.5 px-1 border-b border-[#f0f2f5] text-[15px] font-medium text-[#141414] text-left cursor-pointer" onclick="showToast('Запрос на возврат отправлен')">
+            <span class="w-9 h-9 rounded-[10px] bg-[#edf9f0] text-[#21a038] flex items-center justify-center shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+            </span>
+            <span>Запросить возврат</span>
+          </button>
+          <button type="button" class="w-full flex items-center gap-3.5 py-3.5 px-1 mb-3 text-[15px] font-medium text-[#141414] text-left cursor-pointer" onclick="showToast('Чат поддержки открыт')">
+            <span class="w-9 h-9 rounded-[10px] bg-[#edf9f0] text-[#21a038] flex items-center justify-center shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>
+            </span>
+            <span>Задать вопрос</span>
+          </button>
+          <button type="button" class="w-full h-12 rounded-[14px] bg-[#21a038] active:bg-[#19822c] text-white text-[15px] font-semibold cursor-pointer" onclick="repeatCurrentTransfer()">Повторить</button>
+        </div>
+      </div>
+
+      <!-- Выписка PDF Modal (z-index: 65) -->
+      <div class="sheet-backdrop" id="statementSheet" onclick="if(event.target===this) closeSheet('statementSheet')">
+        <div class="sheet-panel">
+          <div class="grabber"></div>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-[19px] font-bold m-0">Выписка PDF</h2>
+            <button type="button" class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-sm font-bold cursor-pointer" onclick="closeSheet('statementSheet')">✕</button>
+          </div>
+
+          <div class="space-y-2.5 mb-3">
+            <input id="stmtSearch" type="text" oninput="renderStatementList()" placeholder="Поиск по получателю или типу..." class="w-full h-10 rounded-[12px] border border-[#e2e5ec] bg-white px-3 text-[13.5px] outline-none focus:border-[#21a038]" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="stmtFrom" type="date" onchange="renderStatementList()" class="w-full h-10 rounded-[12px] border border-[#e2e5ec] bg-white px-2.5 text-[12.5px] outline-none focus:border-[#21a038]" />
+              <input id="stmtTo" type="date" onchange="renderStatementList()" class="w-full h-10 rounded-[12px] border border-[#e2e5ec] bg-white px-2.5 text-[12.5px] outline-none focus:border-[#21a038]" />
+            </div>
+            <div class="flex items-center justify-between px-1">
+              <button type="button" class="text-xs font-semibold text-[#21a038]" onclick="toggleSelectAllStmt(true)">Выбрать все</button>
+              <button type="button" class="text-xs font-semibold text-[#767a82]" onclick="toggleSelectAllStmt(false)">Снять выбор</button>
+            </div>
+          </div>
+
+          <div id="stmtList" class="space-y-2 max-h-[280px] overflow-y-auto mb-3.5"></div>
+
+          <button type="button" class="w-full h-12 rounded-[14px] bg-[#21a038] text-white text-[14.5px] font-semibold cursor-pointer" onclick="printSelectedStatement()">
+            Сохранить выбранные в PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Print-only Statement Area -->
+      <div id="printStatementArea">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #21a038;padding-bottom:10px;">
+          <div>
+            <h1 style="margin:0;font-size:20px;color:#141414;">Выписка по операциям</h1>
+            <div style="font-size:12px;color:#555;margin-top:4px;">Алексей П. • Счёт •• 1042 • Карта •• 8831</div>
+          </div>
+          <div style="font-size:11px;color:#555;text-align:right;" id="pdfMetaDate"></div>
+        </div>
+        <table class="pdf-table">
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Получатель</th>
+              <th>Тип</th>
+              <th>Комментарий</th>
+              <th style="text-align:right;">Сумма</th>
+            </tr>
+          </thead>
+          <tbody id="pdfTableBody"></tbody>
+        </table>
+        <div style="margin-top:14px;text-align:right;font-size:14px;font-weight:700;" id="pdfTotal"></div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+  <!-- Step 2: FULL-SCREEN Pure White Receipt View matching classic stacked style (z-index: 80) -->
+  <div id="receiptSheet" role="dialog" aria-modal="true" aria-label="Чек по операции">
+    <!-- Top Header Bar -->
+    <div class="flex items-center justify-between px-4 py-3 border-b border-[#eef1f5] bg-white shrink-0 no-print">
+      <button type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-[#141414] hover:bg-[#f4f5f7] cursor-pointer" onclick="closeReceiptModal()" aria-label="Назад">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <div class="text-[17px] font-semibold text-[#141414]">Чек по операции</div>
+      <div class="w-9"></div>
+    </div>
+
+    <!-- Scrollable Pure White Receipt Body -->
+    <div class="flex-1 overflow-y-auto bg-white px-5 py-3.5">
+      <div class="receipt-paper max-w-[400px] mx-auto bg-white text-[#141414]">
+
+        <!-- Centered Header + Dashed Divider -->
+        <div class="text-center pb-3 mb-3.5 border-b border-dashed border-[#8a8a8e]">
+          <div class="text-[15.5px] font-normal text-[#636366] tracking-tight">Чек по операции</div>
+          <div id="rDate" class="text-[15px] font-normal text-[#636366] mt-0.5 tracking-tight">—</div>
+        </div>
+
+        <!-- Block 1: Operation & Recipient -->
+        <div class="space-y-2.5">
+          <div>
+            <div class="text-[12.5px] text-[#78787d] leading-tight">Операция</div>
+            <div class="text-[15.5px] font-normal text-[#141414] leading-snug" id="rType">—</div>
+          </div>
+          <div id="rNameRow">
+            <div class="text-[12.5px] text-[#78787d] leading-tight">ФИО получателя</div>
+            <div class="text-[15.5px] font-normal text-[#141414] leading-snug" id="rName">—</div>
+          </div>
+          <div id="rCardRow">
+            <div class="text-[12.5px] text-[#78787d] leading-tight">Номер карты получателя</div>
+            <div class="text-[15.5px] font-normal text-[#141414] leading-snug" id="rCard">—</div>
+          </div>
+          <div id="rPhoneRow">
+            <div class="text-[12.5px] text-[#78787d] leading-tight">Телефон получателя</div>
+            <div class="text-[15.5px] font-normal text-[#141414] leading-snug" id="rPhone">—</div>
+          </div>
+        </div>
+
+        <div class="h-4"></div>
+
+        <!-- Block 2: Sender & Amount -->
+        <div class="space-y-2.5">
+          <div>
+            <div class="text-[12.5px] text-[#78787d] leading-tight">ФИО отправителя</div>
+            <div class="text-[15.5px] font-normal text-[#141414] leading-snug">Алексей П.</div>
+          </div>
+          <div>
+            <div class="text-[12.5px] text-[#78787d] leading-tight">Счёт отправителя</div>
+            <div class="text-[15.5px] font-normal text-[#141414] leading-snug">**** 8831</div>
+          </div>
+          <div>
+            <div class="text-[12.5px] text-[#78787d] leading-tight">Сумма перевода</div>
+            <div class="text-[15.5px] font-normal text-[#141414] leading-snug" id="rAmountRow">—</div>
+          </div>
+          <div>
+            <div class="text-[12.5px] text-[#78787d] leading-tight">Комиссия</div>
+            <div class="text-[15.5px] font-normal text-[#141414] leading-snug">0,00 ₽</div>
+          </div>
+        </div>
+
+        <div class="h-4"></div>
+
+        <!-- Block 3: Document Number & Auth Code -->
+        <div class="space-y-2.5">
+          <div>
+            <div class="text-[12.5px] text-[#78787d] leading-tight">Номер документа</div>
+            <div class="text-[15px] font-normal text-[#141414] leading-snug break-all" id="rDocNum">—</div>
+          </div>
+          <div>
+            <div class="text-[12.5px] text-[#78787d] leading-tight">Код авторизации</div>
+            <div class="text-[15.5px] font-normal text-[#141414] leading-snug" id="rAuthCode">—</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Bottom Action Bar -->
+    <div class="bg-white border-t border-[#eef1f5] px-5 py-3.5 shrink-0 no-print">
+      <div class="max-w-[400px] mx-auto">
+        <button type="button" class="w-full h-12 rounded-[14px] bg-[#21a038] active:bg-[#19822c] text-white text-[15px] font-semibold cursor-pointer" onclick="printSingleReceipt()">
+          Скачать PDF / Печать
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'sber_proto_tx_v7';
+    let balancesHidden = false;
+    let selectedTransferType = 'На карту Visa';
+    let activeTx = null;
+
+    const RU_MONTHS = [
+      'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+      'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+    ];
+
+    // Strictly neutral fictional initial data
+    const INITIAL_TX = [
+      {
+        id: 'tx-1',
+        operation: 'На карту Visa',
+        recipientName: 'Максим Р.',
+        recipientCard: 'Visa •• 4410',
+        amount: -2500,
+        dateISO: '2026-12-27',
+        dateLabel: '27 декабря 2026 18:15:00 (МСК)',
+        comment: 'Перевод на карту Visa •• 4410'
+      },
+      {
+        id: 'tx-2',
+        operation: 'По СБП',
+        recipientName: 'Дарья С.',
+        recipientCard: '+7 900 123-45-67',
+        amount: -1200,
+        dateISO: '2026-12-26',
+        dateLabel: '26 декабря 2026 14:40:12 (МСК)',
+        comment: ''
+      },
+      {
+        id: 'tx-3',
+        operation: 'Перевод клиенту СберБанка',
+        recipientName: 'Иван К.',
+        recipientCard: 'Счёт •• 3109',
+        amount: 4500,
+        dateISO: '2026-12-25',
+        dateLabel: '25 декабря 2026 10:05:33 (МСК)',
+        comment: 'Возврат'
+      },
+      {
+        id: 'tx-4',
+        operation: 'На карту Visa',
+        recipientName: 'Ольга Н.',
+        recipientCard: 'Visa •• 7782',
+        amount: -800,
+        dateISO: '2026-12-24',
+        dateLabel: '24 декабря 2026 20:22:09 (МСК)',
+        comment: ''
+      }
+    ];
+
+    function loadTransactions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        }
+      } catch (e) {}
+      return INITIAL_TX.slice();
+    }
+
+    function saveTransactions() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+      } catch (e) {}
+    }
+
+    let transactions = loadTransactions();
+
+    function formatAmount(val) {
+      const abs = Math.abs(val);
+      const str = abs.toFixed(abs % 1 === 0 ? 0 : 2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      return (val > 0 ? '+' : '') + str + ' ₽';
+    }
+
+    function formatAmountPlain(val) {
+      const abs = Math.abs(val);
+      const str = abs.toFixed(abs % 1 === 0 ? 0 : 2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      return str + ' ₽';
+    }
+
+    function formatAmountFixed(val) {
+      const abs = Math.abs(val);
+      const str = abs.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      return str + ' ₽';
+    }
+
+    function formatDateLabel(dateISO, dateObj = new Date()) {
+      const [y, m, d] = (dateISO || '').split('-');
+      const day = parseInt(d, 10) || dateObj.getDate();
+      const monthName = RU_MONTHS[(parseInt(m, 10) || (dateObj.getMonth() + 1)) - 1] || RU_MONTHS[0];
+      const year = y || dateObj.getFullYear();
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const mm = String(dateObj.getMinutes()).padStart(2, '0');
+      const ss = String(dateObj.getSeconds()).padStart(2, '0');
+      return `${day} ${monthName} ${year} ${hh}:${mm}:${ss} (МСК)`;
+    }
+
+    function maskLast4(input) {
+      const digits = (input || '').replace(/\D/g, '');
+      if (digits.length >= 4) {
+        return '**** ' + digits.slice(-4);
+      }
+      return '';
+    }
+
+    function getInitials(text) {
+      const parts = (text || '').trim().split(/\s+/);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return (text || 'П').slice(0, 2).toUpperCase();
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyList');
+      container.innerHTML = '';
+      transactions.slice(0, 6).forEach(tx => {
+        const displayName = tx.recipientName || tx.recipientCard || 'Перевод';
+        const opLabel = tx.operation || tx.type || 'Перевод';
+        const dateText = tx.dateLabel || tx.displayDate || '';
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'w-full flex items-center gap-3 py-2.5 px-1.5 rounded-[14px] hover:bg-[#f6f7f9] active:bg-[#eef0f3] text-left cursor-pointer';
+        row.onclick = () => openDelivered(tx);
+        row.innerHTML = `
+          <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-[13px] shrink-0 ${tx.amount > 0 ? 'bg-[#e8f8ec] text-[#21a038]' : 'bg-[#f1f3f6] text-[#4b5563]'}">
+            ${getInitials(displayName)}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="text-[14.5px] font-semibold text-[#141414] truncate">${displayName}</div>
+            <div class="text-[12px] text-[#767a82] truncate">${opLabel} • ${dateText}</div>
+          </div>
+          <div class="text-[14.5px] font-bold shrink-0 ${tx.amount > 0 ? 'text-[#21a038]' : 'text-[#141414]'}">
+            ${formatAmount(tx.amount)}
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+      const target = document.getElementById('tab-' + tab);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+    }
+
+    function toggleBalances() {
+      balancesHidden = !balancesHidden;
+      document.getElementById('walletBal').textContent = balancesHidden ? '••• ₽' : '0 ₽';
+      document.getElementById('cardBal1').textContent = balancesHidden ? '••• ₽' : '14 250,50 ₽';
+    }
+
+    function selectTransferType(el) {
+      selectedTransferType = el.dataset.type;
+      document.querySelectorAll('#typeSelector .type-pill').forEach(p => {
+        p.classList.toggle('active', p === el);
+      });
+    }
+
+    function openTransferSheet(name = '', type = 'На карту Visa') {
+      document.getElementById('trRecipientName').value = name || '';
+      document.getElementById('trRecipientCard').value = '';
+      document.getElementById('trDate').value = new Date().toISOString().slice(0, 10);
+      selectedTransferType = type || 'На карту Visa';
+      document.querySelectorAll('#typeSelector .type-pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.type === selectedTransferType);
+      });
+      document.getElementById('transferSheet').classList.add('open');
+    }
+
+    function closeSheet(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function submitTransfer(e) {
+      e.preventDefault();
+      const recipientName = document.getElementById('trRecipientName').value.trim();
+      const recipientCard = document.getElementById('trRecipientCard').value.trim();
+      const amount = parseFloat(document.getElementById('trAmount').value);
+      const dateISO = document.getElementById('trDate').value || new Date().toISOString().slice(0, 10);
+      const comment = document.getElementById('trComment').value.trim();
+
+      if (!recipientCard || isNaN(amount) || amount <= 0) {
+        showToast('Введите номер карты или телефона и сумму');
+        return;
+      }
+
+      const newTx = {
+        id: 'tx-' + Date.now(),
+        operation: selectedTransferType,
+        recipientName,
+        recipientCard,
+        amount: -amount,
+        dateISO,
+        dateLabel: formatDateLabel(dateISO, new Date()),
+        comment
+      };
+
+      transactions.unshift(newTx);
+      saveTransactions();
+      renderHistory();
+      closeSheet('transferSheet');
+      e.target.reset();
+      switchTab('home');
+      openDelivered(newTx);
+    }
+
+    function openDelivered(tx) {
+      activeTx = tx;
+      document.getElementById('delivAmount').textContent = formatAmountPlain(tx.amount);
+      const recName = (typeof tx.recipientName === 'string' ? tx.recipientName : '').trim();
+      const recEl = document.getElementById('delivRecipient');
+      if (recName) {
+        recEl.textContent = recName;
+        recEl.style.display = 'block';
+      } else {
+        recEl.textContent = '';
+        recEl.style.display = 'none';
+      }
+      document.getElementById('deliveredOverlay').classList.add('open');
+    }
+
+    function closeDelivered() {
+      document.getElementById('deliveredOverlay').classList.remove('open');
+    }
+
+    function openReceiptModal() {
+      if (!activeTx) return;
+      document.getElementById('rDate').textContent = activeTx.dateLabel || activeTx.displayDate || '—';
+      document.getElementById('rType').textContent = activeTx.operation || activeTx.type || 'Перевод клиенту СберБанка';
+
+      const rawName = (typeof activeTx.recipientName === 'string' ? activeTx.recipientName : '').trim();
+      const isJunkName = rawName.length <= 1 && /^\d+$/.test(rawName);
+      const rName = isJunkName ? '' : rawName;
+      document.getElementById('rName').textContent = rName;
+      document.getElementById('rNameRow').style.display = rName ? 'block' : 'none';
+
+      const rawCardOrPhone = (activeTx.recipientCard || '').trim();
+      const digitsOnly = rawCardOrPhone.replace(/\D/g, '');
+      const isPhone = rawCardOrPhone.startsWith('+') || (/^[\d\s()-]+$/.test(rawCardOrPhone) && digitsOnly.length >= 10 && digitsOnly.length <= 12);
+
+      const phoneRow = document.getElementById('rPhoneRow');
+      if (isPhone) {
+        document.getElementById('rPhone').textContent = rawCardOrPhone;
+        phoneRow.style.display = 'block';
+      } else {
+        phoneRow.style.display = 'none';
+      }
+
+      const masked = maskLast4(rawCardOrPhone);
+      const cardRow = document.getElementById('rCardRow');
+      const cardValue = masked || (rawCardOrPhone && !isPhone ? rawCardOrPhone : '');
+      if (cardValue) {
+        document.getElementById('rCard').textContent = cardValue;
+        cardRow.style.display = 'block';
+      } else {
+        cardRow.style.display = 'none';
+      }
+
+      document.getElementById('rAmountRow').textContent = formatAmountFixed(activeTx.amount);
+
+      const seed = (activeTx.id || '1000000006437555410').replace(/\D/g, '') || '6437555410';
+      const docNum = '1' + seed.padStart(18, '0').slice(-18);
+      const authCode = seed.slice(-6).padStart(6, '0');
+      document.getElementById('rDocNum').textContent = docNum;
+      document.getElementById('rAuthCode').textContent = authCode;
+
+      document.getElementById('receiptSheet').classList.add('open');
+    }
+
+    function closeReceiptModal() {
+      document.getElementById('receiptSheet').classList.remove('open');
+    }
+
+    function repeatCurrentTransfer() {
+      if (!activeTx) return;
+      const tx = activeTx;
+      closeDelivered();
+      openTransferSheet(tx.recipientName || '', tx.operation || tx.type || 'На карту Visa');
+      document.getElementById('trRecipientCard').value = tx.recipientCard || '';
+      document.getElementById('trAmount').value = Math.abs(tx.amount);
+      document.getElementById('trComment').value = tx.comment || '';
+    }
+
+    function printSingleReceipt() {
+      document.body.classList.remove('print-statement');
+      document.body.classList.add('print-receipt');
+      window.print();
+    }
+
+    function openStatementSheet() {
+      renderStatementList();
+      document.getElementById('statementSheet').classList.add('open');
+    }
+
+    function renderStatementList() {
+      const q = (document.getElementById('stmtSearch').value || '').trim().toLowerCase();
+      const from = document.getElementById('stmtFrom').value;
+      const to = document.getElementById('stmtTo').value;
+      const list = transactions.filter(tx => {
+        const dISO = tx.dateISO || tx.isoDate || '';
+        if (from && dISO < from) return false;
+        if (to && dISO > to) return false;
+        const label = (tx.recipientName || tx.recipientCard || '').toLowerCase();
+        const op = (tx.operation || tx.type || '').toLowerCase();
+        if (q && !label.includes(q) && !op.includes(q)) return false;
+        return true;
+      });
+
+      const container = document.getElementById('stmtList');
+      container.innerHTML = '';
+      if (!list.length) {
+        container.innerHTML = '<div class="text-center text-[13px] text-[#767a82] py-6">Операции не найдены</div>';
+        return;
+      }
+
+      list.forEach(tx => {
+        const displayName = tx.recipientName || tx.recipientCard || 'Перевод';
+        const opLabel = tx.operation || tx.type || 'Перевод';
+        const dateText = tx.dateLabel || tx.displayDate || '';
+        const label = document.createElement('label');
+        label.className = 'flex items-center gap-2.5 bg-white rounded-[14px] px-3 py-2.5 cursor-pointer';
+        label.innerHTML = `
+          <input type="checkbox" class="stmt-cb w-4 h-4 accent-[#21a038] shrink-0" data-id="${tx.id}" checked />
+          <div class="flex-1 min-w-0">
+            <div class="text-[13.5px] font-semibold truncate">${displayName}</div>
+            <div class="text-[11.5px] text-[#767a82]">${dateText} • ${opLabel}</div>
+          </div>
+          <div class="text-[13.5px] font-bold shrink-0 ${tx.amount > 0 ? 'text-[#21a038]' : 'text-[#141414]'}">${formatAmount(tx.amount)}</div>
+        `;
+        container.appendChild(label);
+      });
+    }
+
+    function toggleSelectAllStmt(state) {
+      document.querySelectorAll('.stmt-cb').forEach(cb => { cb.checked = state; });
+    }
+
+    function printSelectedStatement() {
+      const ids = Array.from(document.querySelectorAll('.stmt-cb:checked')).map(cb => cb.dataset.id);
+      const selected = transactions.filter(tx => ids.includes(tx.id));
+      if (!selected.length) {
+        showToast('Выберите хотя бы одну операцию');
+        return;
+      }
+
+      const tbody = document.getElementById('pdfTableBody');
+      tbody.innerHTML = '';
+      let sum = 0;
+      selected.forEach(tx => {
+        sum += tx.amount;
+        const displayName = tx.recipientName || tx.recipientCard || 'Перевод';
+        const opLabel = tx.operation || tx.type || 'Перевод';
+        const dateText = tx.dateLabel || tx.displayDate || '';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${dateText}</td>
+          <td>${displayName}</td>
+          <td>${opLabel}</td>
+          <td>${tx.comment || '—'}</td>
+          <td style="text-align:right;font-weight:600;color:${tx.amount > 0 ? '#21a038' : '#141414'}">${formatAmount(tx.amount)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('pdfMetaDate').textContent = `Дата формирования: ${new Date().toLocaleDateString('ru-RU')} • Операций: ${selected.length}`;
+      document.getElementById('pdfTotal').textContent = `Итого: ${formatAmount(sum)}`;
+
+      document.body.classList.remove('print-receipt');
+      document.body.classList.add('print-statement');
+      window.print();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove('show'), 2100);
+    }
+
+    renderHistory();
+  </script>
+</body>
+</html>
