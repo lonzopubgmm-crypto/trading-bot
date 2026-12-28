@@ -74,43 +74,12 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Simulated iOS Status Bar */
-    .status-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 22px 6px;
-      font-size: 14.5px;
-      font-weight: 700;
-      color: #141414;
-      flex-shrink: 0;
-    }
-    .battery-body {
-      width: 24px;
-      height: 12px;
-      border-radius: 4px;
-      background: #34c759;
-      color: #fff;
-      font-size: 9px;
-      font-weight: 800;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .battery-cap {
-      width: 2px;
-      height: 5px;
-      background: rgba(0, 0, 0, 0.3);
-      border-radius: 0 2px 2px 0;
-      display: inline-block;
-    }
-
     /* Top Header */
     .top-header {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 6px 14px 10px;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 10px;
       flex-shrink: 0;
     }
     .avatar-btn {
@@ -391,7 +360,7 @@
         border-radius: 0 !important;
         background: #fff !important;
       }
-      .status-bar, .top-header, .scroll-body, .bottom-nav, #transferSheet, #deliveredOverlay, #toast, .no-print {
+      .top-header, .scroll-body, .bottom-nav, #transferSheet, #deliveredOverlay, #toast, .no-print {
         display: none !important;
       }
       body.print-receipt #receiptSheet {
@@ -421,27 +390,6 @@
 <body>
   <div class="stage">
     <div class="app-frame">
-
-      <!-- Simulated iOS Status Bar -->
-      <div class="status-bar">
-        <div class="flex items-center gap-1">
-          <span>19:30</span>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="#141414"><path d="M21 3L3 10.5l7.5 2.5L13 20.5 21 3z"/></svg>
-        </div>
-        <div class="flex items-center gap-1.5 text-xs font-bold">
-          <svg width="16" height="11" viewBox="0 0 18 12" fill="#141414">
-            <rect x="0" y="8" width="3" height="4" rx="1"/>
-            <rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/>
-            <rect x="9" y="3" width="3" height="9" rx="1"/>
-            <rect x="13.5" y="0" width="3" height="12" rx="1"/>
-          </svg>
-          <span>LTE</span>
-          <span class="inline-flex items-center gap-0.5">
-            <span class="battery-body">30</span>
-            <span class="battery-cap"></span>
-          </span>
-        </div>
-      </div>
 
       <!-- Top Header -->
       <header class="top-header">
@@ -987,7 +935,7 @@
           </div>
           <div>
             <div class="text-[12.5px] text-[#78787d] leading-tight">Код авторизации</div>
-            <div class="text-[15.5px] font-normal text-[#141414] leading-snug" id="rAuthCode">—</div>
+            <div class="text-[15px] font-normal text-[#141414] leading-snug" id="rAuthCode">—</div>
           </div>
         </div>
 
